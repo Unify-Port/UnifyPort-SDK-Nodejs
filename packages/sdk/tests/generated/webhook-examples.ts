@@ -322,6 +322,83 @@ export const webhookExamples = {
           changed_fields: ["address_book.first_name"]
         }
       }
+    },
+    {
+      id: "evt_example_194",
+      type: "contact.updated",
+      provider: "whatsapp",
+      account_id: "acc_example",
+      occurred_at: "2026-11-06T03:00:00Z",
+      data: {
+        contact: {
+          id: "100000000000002@lid",
+          conversation_id: "100000000000002@lid",
+          push_name: "Example nickname"
+        },
+        event: {
+          kind: "contact_updated",
+          source: "push_name",
+          changed_fields: ["push_name"]
+        }
+      }
+    },
+    {
+      id: "evt_example_195",
+      type: "contact.updated",
+      provider: "whatsapp",
+      account_id: "acc_example",
+      occurred_at: "2026-11-06T03:05:00Z",
+      data: {
+        contact: {
+          id: "100000000000002@lid",
+          avatar_url: "https://assets.example.com/contact-avatar.jpg"
+        },
+        event: {
+          kind: "contact_updated",
+          source: "avatar_change",
+          changed_fields: ["avatar_url"]
+        }
+      }
+    },
+    {
+      id: "evt_example_196",
+      type: "contact.updated",
+      provider: "whatsapp",
+      account_id: "acc_example",
+      occurred_at: "2026-11-06T03:06:00.123Z",
+      data: {
+        contact: {
+          id: "100000000000002@lid",
+          conversation_id: "100000000000002@lid",
+          note: "Follow up tomorrow"
+        },
+        event: {
+          kind: "contact_updated",
+          source: "note",
+          changed_fields: ["note"],
+          changed_at: "2026-11-06T03:06:00.123Z"
+        }
+      }
+    },
+    {
+      id: "evt_example_197",
+      type: "contact.updated",
+      provider: "whatsapp",
+      account_id: "acc_example",
+      occurred_at: "2026-11-06T03:06:01.123Z",
+      data: {
+        contact: {
+          id: "100000000000002@lid",
+          conversation_id: "100000000000002@lid",
+          note: ""
+        },
+        event: {
+          kind: "contact_updated",
+          source: "note",
+          changed_fields: ["note"],
+          changed_at: "2026-11-06T03:06:01.123Z"
+        }
+      }
     }
   ] satisfies WebhookBody<DeviceApiWebhooks["contactUpdated"]>[],
   conversationDisappearingMessagesUpdated: [
@@ -1594,6 +1671,48 @@ export const webhookExamples = {
         },
         messages: []
       }
+    },
+    {
+      id: "evt_example_72",
+      type: "conversation.history",
+      provider: "whatsapp",
+      account_id: "acc_example",
+      occurred_at: "2026-11-19T00:43:40Z",
+      data: {
+        conversation: {
+          id: "100000000001@lid",
+          type: "user"
+        },
+        messages: [
+          {
+            id: "MSG_EXAMPLE_02",
+            direction: "inbound",
+            sent_at: "2026-11-19T00:43:40Z",
+            type: "payment",
+            text: "Example Store: +5500000000000",
+            payment: {
+              kind: "payment_info",
+              currency: "BRL",
+              total_amount: {
+                value: 0,
+                offset: 100
+              },
+              reference_id: "REF_EXAMPLE_02",
+              pix_static_code: {
+                merchant_name: "Example Store",
+                key: "+5500000000000",
+                key_type: "PHONE"
+              },
+              order: {
+                status: "pending"
+              }
+            },
+            sender: {
+              id: "100000000001@lid"
+            }
+          }
+        ]
+      }
     }
   ] satisfies WebhookBody<DeviceApiWebhooks["conversationHistory"]>[],
   messageReferralHistory: [
@@ -1859,5 +1978,181 @@ export const webhookExamples = {
         }
       }
     }
-  ] satisfies WebhookBody<DeviceApiWebhooks["accountStarted"]>[]
+  ] satisfies WebhookBody<DeviceApiWebhooks["accountStarted"]>[],
+  quotedMessage: [
+    {
+      id: "evt_example_8",
+      type: "message.received",
+      provider: "whatsapp",
+      account_id: "acc_example",
+      occurred_at: "2026-11-04T03:00:00Z",
+      data: {
+        conversation: {
+          id: "200@lid",
+          type: "user"
+        },
+        sender: {
+          id: "200@lid",
+          type: "user"
+        },
+        message: {
+          id: "REPLY_EXAMPLE",
+          direction: "inbound",
+          text: "Hy",
+          reply_to_message_id: "STATUS_EXAMPLE",
+          quoted_message: {
+            id: "STATUS_EXAMPLE",
+            kind: "status",
+            conversation: {
+              id: "status@broadcast",
+              type: "channel"
+            },
+            sender: {
+              id: "300@lid",
+              type: "user"
+            },
+            text: "Example offer",
+            attachments: [
+              {
+                type: "image",
+                mimetype: "image/jpeg",
+                url: "https://media.example.com/original.jpg"
+              }
+            ]
+          }
+        }
+      }
+    }
+  ] satisfies WebhookBody<DeviceApiWebhooks["quotedMessage"]>[],
+  whatsappGroupMentionAll: [
+    {
+      id: "evt_example_207",
+      type: "message.received",
+      provider: "whatsapp",
+      account_id: "acc_example",
+      occurred_at: "2026-11-12T10:19:07Z",
+      data: {
+        conversation: {
+          id: "120363000000000001@g.us",
+          type: "group"
+        },
+        sender: {
+          id: "100000000000001@lid",
+          type: "user"
+        },
+        message: {
+          id: "MSG_GROUP_EXAMPLE",
+          direction: "inbound",
+          text: "@all @100000000000002 Please read the notice",
+          mention_all: true,
+          mentions: [
+            {
+              id: "100000000000002@lid"
+            }
+          ]
+        },
+        event: {
+          kind: "message_received"
+        }
+      }
+    },
+    {
+      id: "evt_example_208",
+      type: "message.updated",
+      provider: "whatsapp",
+      account_id: "acc_example",
+      occurred_at: "2026-11-12T10:19:37Z",
+      data: {
+        conversation: {
+          id: "120363000000000001@g.us",
+          type: "group"
+        },
+        message: {
+          id: "MSG_GROUP_EXAMPLE",
+          type: "link_preview",
+          text: "Please read https://example.com/notice",
+          mention_all: false,
+          link_preview: {
+            url: "https://example.com/notice",
+            title: "Example notice"
+          }
+        },
+        event: {
+          kind: "message_updated"
+        }
+      }
+    }
+  ] satisfies WebhookBody<DeviceApiWebhooks["whatsappGroupMentionAll"]>[],
+  messagePaymentReceived: [
+    {
+      id: "evt_example_71",
+      type: "message.received",
+      provider: "whatsapp",
+      account_id: "acc_example",
+      occurred_at: "2026-11-19T00:43:33Z",
+      data: {
+        conversation: {
+          id: "100000000001@lid",
+          type: "user"
+        },
+        sender: {
+          id: "100000000001@lid",
+          type: "user"
+        },
+        event: {
+          kind: "message_received"
+        },
+        message: {
+          id: "MSG_EXAMPLE_01",
+          direction: "inbound",
+          sent_at: "2026-11-19T00:43:33Z",
+          type: "payment",
+          text: "Example Store: +5500000000000",
+          payment: {
+            kind: "review_and_pay",
+            currency: "BRL",
+            total_amount: {
+              value: 8000,
+              offset: 100
+            },
+            reference_id: "REF_EXAMPLE_01",
+            pix_static_code: {
+              merchant_name: "Example Store",
+              key: "+5500000000000",
+              key_type: "PHONE"
+            }
+          }
+        }
+      }
+    }
+  ] satisfies WebhookBody<DeviceApiWebhooks["messagePaymentReceived"]>[],
+  tiktokSharedPostReceived: [
+    {
+      id: "evt_example_81",
+      type: "message.received",
+      provider: "tiktok",
+      account_id: "acc_example",
+      occurred_at: "2026-11-01T09:00:00Z",
+      data: {
+        conversation: {
+          id: "0:1:1001:1002",
+          type: "user"
+        },
+        sender: {
+          id: "1002",
+          type: "user"
+        },
+        message: {
+          id: "7000000000000000081",
+          type: "shared_post",
+          direction: "inbound",
+          shared_post: {
+            post_id: "7000000000000000012",
+            cover_url: "https://media.example.com/cover.webp",
+            video_url: "https://www.tiktok.com/@example_creator/video/7000000000000000012"
+          }
+        }
+      }
+    }
+  ] satisfies WebhookBody<DeviceApiWebhooks["tiktokSharedPostReceived"]>[]
 };

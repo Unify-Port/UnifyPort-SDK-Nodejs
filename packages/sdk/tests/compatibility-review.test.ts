@@ -22,7 +22,7 @@ describe("compatibility review", () => {
     expectTypeOf<keyof DeviceApiOperations>().toEqualTypeOf<keyof UnifyPortDeviceClient>();
     expectTypeOf<SubpathOperations>().toEqualTypeOf<DeviceApiOperations>();
     expectTypeOf<SubpathWebhooks>().toEqualTypeOf<DeviceApiWebhooks>();
-    expect(Object.keys(deviceOperations)).toHaveLength(78);
+    expect(Object.keys(deviceOperations)).toHaveLength(80);
   });
 
   it("narrows decoded votes to a complete replacement selection", () => {

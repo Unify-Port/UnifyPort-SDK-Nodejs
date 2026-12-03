@@ -33,7 +33,7 @@ function workspaceJson(quota = "5"): string {
 
 describe("generated operation coverage", () => {
   it("keeps every source operation as an explicit method", () => {
-    expect(Object.keys(deviceOperations)).toHaveLength(78);
+    expect(Object.keys(deviceOperations)).toHaveLength(80);
 
     const fetch: UnifyPortFetch = async () => jsonResponse({});
     const device = new UnifyPortDeviceClient({
@@ -50,6 +50,17 @@ describe("generated operation coverage", () => {
     expect(deviceOperations.submitAccountAuthPassword.mcpExposure).toBe("never");
     expect(deviceOperations.createApiKey).toMatchObject({
       secretOutput: true,
+      mcpExposure: "never"
+    });
+    // 写入可能已在渠道生效，因此不能在超时后重发或通过默认模型工具调用。
+    expect(deviceOperations.updateAccountProfile).toMatchObject({
+      retryable: false,
+      secretInput: true,
+      mcpExposure: "never"
+    });
+    expect(deviceOperations.deleteConversation).toMatchObject({
+      mutability: "destructive",
+      retryable: false,
       mcpExposure: "never"
     });
     expect(deviceOperations.deleteAccount.mutability).toBe("destructive");

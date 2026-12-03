@@ -118,6 +118,18 @@ const POLICY_OVERRIDES: Readonly<Partial<Record<OperationPolicyKey, PolicyOverri
   "device:createContact": { mutability: "write", mcpExposure: "never" },
   "device:getContactMembership": { mutability: "read", mcpExposure: "never" },
   "device:deleteAccount": { mutability: "destructive" },
+  // 两个写入均可能已在渠道生效；丢失响应时不能自动重试或交给模型执行。
+  "device:deleteConversation": {
+    mutability: "destructive",
+    retryable: false,
+    mcpExposure: "never"
+  },
+  "device:updateAccountProfile": {
+    mutability: "write",
+    retryable: false,
+    secretInput: true,
+    mcpExposure: "never"
+  },
   "device:deleteConversationLabel": { mutability: "destructive" },
   "device:leaveGroup": { mutability: "destructive" },
   "device:revokeMessage": { mutability: "destructive" },

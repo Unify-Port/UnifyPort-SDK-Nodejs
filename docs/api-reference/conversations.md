@@ -10,6 +10,7 @@ Conversations, members, history requests, read state, mute, pins and labels.
 
 ## Operations on this page
 
+- [`deleteConversation`](#delete-conversation): Delete conversation
 - [`deleteConversationLabel`](#delete-conversation-label): Delete a conversation label
 - [`getConversation`](#get-conversation): Get conversation details
 - [`listConversationLabels`](#list-conversation-labels): List conversation labels
@@ -24,6 +25,90 @@ Conversations, members, history requests, read state, mute, pins and labels.
 - [`unmuteConversation`](#unmute-conversation): Unmute a conversation
 - [`unpinConversation`](#unpin-conversation): Unpin a conversation
 - [`upsertConversationLabel`](#upsert-conversation-label): Create or update a conversation label
+
+---
+
+<a id="delete-conversation"></a>
+
+## `deleteConversation`
+
+Delete conversation
+
+Delete a WhatsApp user or group conversation for the connected account. Use the exact chat JID and its actual last message. A successful response acknowledges submission. Observe conversation.deleted for the device-side result. Media and group membership are preserved.
+
+| Property        | Value                                                                          |
+| --------------- | ------------------------------------------------------------------------------ |
+| HTTP            | `POST` `/v1/accounts/{account_id}/conversations/delete`                        |
+| SDK method      | `device.deleteConversation(request, execution?)`                               |
+| SDK return type | `Promise<ApiResult<OperationData<DeviceApiOperations["deleteConversation"]>>>` |
+| Authentication  | `X-Api-Key` (injected by the client)                                           |
+| Mutability      | `destructive`                                                                  |
+| Automatic retry | No automatic retries                                                           |
+
+### Parameters
+
+| SDK field                | Location | Required | Type     | Example     | Constraints | Description                                                   |
+| ------------------------ | -------- | -------- | -------- | ----------- | ----------- | ------------------------------------------------------------- |
+| `params.path.account_id` | path     | Yes      | `string` | `"acc_xxx"` | -           | Public account ID issued by the API, for example acc_example. |
+
+### Request body
+
+JSON request body.
+
+| Field                                       | Required | Type                                   | Constraints                | Description                                                                                     |
+| ------------------------------------------- | -------- | -------------------------------------- | -------------------------- | ----------------------------------------------------------------------------------------------- |
+| `body.conversation_id`                      | Yes      | `string`                               | minLength=1                | Exact JID of the existing conversation, such as data.conversation.id from a message event.      |
+| `body.provider_data`                        | Yes      | `object`                               | -                          | WhatsApp metadata from the same actual last message in this account's conversation.             |
+| `body.provider_data.last_message_id`        | Yes      | `string`                               | minLength=1, maxLength=200 | Original ID of the last message from data.message.id or the corresponding history item.         |
+| `body.provider_data.last_message_sent_at`   | Yes      | `string (date-time)`                   | -                          | Timestamp of the last message with its time zone, taken from sent_at.                           |
+| `body.provider_data.last_message_direction` | Yes      | `string enum("inbound" \| "outbound")` | enum="inbound", "outbound" | Direction of the last message relative to the account, inbound or outbound.                     |
+| `body.provider_data.last_message_sender_id` | No       | `string`                               | -                          | Required for an inbound group message. Use the actual sender's full user JID from that message. |
+
+### Responses
+
+| HTTP status | Content-Type       | Schema                  | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| ----------- | ------------------ | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `200`       | `application/json` | `ResponseMeta & object` | The operation succeeded.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `400`       | `application/json` | `ErrorEnvelope`         | The request body or parameters are invalid.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `401`       | `application/json` | `ErrorEnvelope`         | The API key is missing or cannot be validated.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `404`       | `application/json` | `ErrorEnvelope`         | The resource or route does not exist.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `409`       | `application/json` | `ErrorEnvelope`         | The request conflicts with the current state of the resource.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `500`       | `application/json` | `ErrorEnvelope`         | Conversation deletion failed (delete_conversation_failed, 37017).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `501`       | `application/json` | `ErrorEnvelope`         | The account's channel does not support this capability.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `502`       | `application/json` | `ErrorEnvelope`         | Channel unavailable or invalid response. Protocol login restriction uses 30020: stop automatic retry and check the official WhatsApp app. WhatsApp disconnection uses 30021 across messages/contacts/groups: pause dependent requests, refresh runtime, restore connection and confirm running before resuming. It does not prove logout or invalid authorization, nor automatically retry/reconnect/change state. 30010 may include an original reason; branch on codes, not text. WhatsApp group-admin send rejection uses 34012: resolve permissions before resending. |
+
+The SDK returns `ApiResult<T>` with `data`, `status`, an optional `requestId`, and the underlying `response`.
+
+Success status `200` response fields:
+
+| Field                           | Present | Type      | Constraints | Description                                                            |
+| ------------------------------- | ------- | --------- | ----------- | ---------------------------------------------------------------------- |
+| `result.data.request_id`        | No      | `string`  | -           | The request ID generated by the server.                                |
+| `result.data.client_request_id` | No      | `string`  | -           | Echoed when the client supplies a valid `X-Request-Id` request header. |
+| `result.data.data`              | Yes     | `OkData`  | -           | -                                                                      |
+| `result.data.data.ok`           | Yes     | `boolean` | const=true  | -                                                                      |
+
+### TypeScript example
+
+```ts
+const result = await device.deleteConversation({
+  params: {
+    path: {
+      account_id: "acc_xxx"
+    }
+  },
+  body: {
+    conversation_id: "120363000000001@g.us",
+    provider_data: {
+      last_message_id: "3EB0A1B2C3D4",
+      last_message_sent_at: "2026-09-28T03:00:00Z",
+      last_message_direction: "inbound",
+      last_message_sender_id: "987654@lid"
+    }
+  }
+});
+console.log(result.data.data);
+```
 
 ---
 
@@ -104,7 +189,7 @@ console.log(result.data.data);
 
 Get conversation details
 
-Get a conversation. Confirmed missing WhatsApp groups or accounts not in the group return 404 conversation_not_found, with numeric_code 34004 or 34011 respectively; do not automatically retry as temporary gateway errors. Unknown upstream, network and timeout failures remain HTTP 502.
+Read conversation details. WhatsApp is_pinned reports the current account's pin state and defaults to false when unknown.
 
 | Property        | Value                                                                       |
 | --------------- | --------------------------------------------------------------------------- |
@@ -165,6 +250,7 @@ Success status `200` response fields:
 | `result.data.data.created_at`                  | No      | `string (date-time)`       | -                               | -                                                                                                                                                                 |
 | `result.data.data.extra`                       | No      | `Record<string, unknown>`  | -                               | Channel extensions; WhatsApp group announcement classification may be absent from conversation lists.                                                             |
 | `result.data.data.extra.is_announcement_group` | No      | `boolean`                  | -                               | WhatsApp groups only: true confirms announcement group, false confirms otherwise, omission is unknown, never null. Classification does not grant send permission. |
+| `result.data.data.history_cursor`              | No      | `string`                   | -                               | Initial TikTok private history cursor. Pass it unchanged to before.cursor.                                                                                        |
 
 ### TypeScript example
 
@@ -343,7 +429,7 @@ console.log(result.data.data);
 
 List conversations
 
-WhatsApp returns favorite conversations without label_id, or label members with it. Other channels retain their conversation semantics. Twitter returns user conversations only. Pass next_cursor unchanged while has_more=true; the last page omits it. Invalid/incomplete cursors return 400 provider_invalid_request.
+List conversations. WhatsApp uses favorites by default or the specified label. X returns user conversations with opaque cursors. A TikTok user conversation can supply history_cursor for a history request.
 
 | Property        | Value                                                                         |
 | --------------- | ----------------------------------------------------------------------------- |
@@ -406,6 +492,7 @@ Success status `200` response fields:
 | `result.data.data.items[].created_at`                  | No      | `string (date-time)`       | -                               | -                                                                                                                                                                 |
 | `result.data.data.items[].extra`                       | No      | `Record<string, unknown>`  | -                               | Channel extensions; WhatsApp group announcement classification may be absent from conversation lists.                                                             |
 | `result.data.data.items[].extra.is_announcement_group` | No      | `boolean`                  | -                               | WhatsApp groups only: true confirms announcement group, false confirms otherwise, omission is unknown, never null. Classification does not grant send permission. |
+| `result.data.data.items[].history_cursor`              | No      | `string`                   | -                               | Initial TikTok private history cursor. Pass it unchanged to before.cursor.                                                                                        |
 | `result.data.data.next_cursor`                         | No      | `string`                   | -                               | -                                                                                                                                                                 |
 | `result.data.data.has_more`                            | Yes     | `boolean`                  | -                               | -                                                                                                                                                                 |
 
@@ -433,7 +520,7 @@ console.log(result.data.data);
 
 Mark a conversation as read
 
-Read targets depend on the account's channel. Telegram requires one received native up_to_message_id from this conversation, for example an inbound message.received data.message.id, not the send response or top-level event ID. Marks through that message inclusive; whole-conversation mode and nonempty sender ID are unsupported. WhatsApp message-level reads require nonempty message and sender IDs together. Omit both, or provide both blank after trimming, for whole-conversation mode. data.ok=true confirms the operation, not the peer's read state; no new Webhook is added.
+Mark messages as read. Telegram requires an inbound message ID. WhatsApp accepts either a message/sender pair or neither for the whole conversation. To report voice playback supply receipt_type=played and the pair. Success acknowledges processing. Received playback receipts use message.read.
 
 | Property        | Value                                                                            |
 | --------------- | -------------------------------------------------------------------------------- |
@@ -454,11 +541,12 @@ Read targets depend on the account's channel. Telegram requires one received nat
 
 JSON request body.
 
-| Field                          | Required | Type     | Constraints | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| ------------------------------ | -------- | -------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `body.conversation_id`         | Yes      | `string` | -           | -                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `body.up_to_message_id`        | No       | `string` | -           | String read target with channel-specific validation. Telegram requires one received native message ID: trimmed ASCII decimal 1-2147483647, no lists/signs/decimals/exponents/internal spaces/Unicode digits. Marks through that message inclusive; omission/zero is not whole-conversation mode. WhatsApp accepts one ID or comma-separated IDs from one sender, paired with nonempty sender ID. Omitting both or supplying both blank after trimming means whole-conversation read. |
-| `body.up_to_message_sender_id` | No       | `string` | -           | WhatsApp message-level sender paired with nonempty message IDs; use Webhook data.sender.id for groups. Multiple IDs must share a sender. Nonempty sender is invalid for Telegram.                                                                                                                                                                                                                                                                                                    |
+| Field                          | Required | Type     | Constraints    | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| ------------------------------ | -------- | -------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `body.conversation_id`         | Yes      | `string` | -              | -                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `body.up_to_message_id`        | No       | `string` | -              | String read target with channel-specific validation. Telegram requires one received native message ID: trimmed ASCII decimal 1-2147483647, no lists/signs/decimals/exponents/internal spaces/Unicode digits. Marks through that message inclusive; omission/zero is not whole-conversation mode. WhatsApp accepts one ID or comma-separated IDs from one sender, paired with nonempty sender ID. Omitting both or supplying both blank after trimming means whole-conversation read. |
+| `body.up_to_message_sender_id` | No       | `string` | -              | WhatsApp message-level sender paired with nonempty message IDs; use Webhook data.sender.id for groups. Multiple IDs must share a sender. Nonempty sender is invalid for Telegram.                                                                                                                                                                                                                                                                                                    |
+| `body.receipt_type`            | No       | `string` | default="read" | read or played, defaulting to read when omitted or blank. WhatsApp playback requires both up_to_message_id and up_to_message_sender_id.                                                                                                                                                                                                                                                                                                                                              |
 
 ### Responses
 
@@ -724,7 +812,7 @@ console.log(result.data.data);
 
 Request earlier conversation history
 
-WhatsApp user conversations only, excluding whatsapp-protocol. Use a native content message's complete before anchor from the same conversation. account_id must be a nonblank single path segment without whitespace or slash, including encoded slash; invalid paths return 400 invalid_request. HTTP 202 accepted does not return messages or prove completion. Subscribe to conversation.history first; available asynchronous batches carry data.history.source=on_demand. request_id is diagnostic, not a task ID. One request can produce multiple, repeated, late or no batches. Continue from the earliest native content message with id/sent_at/direction. Synthetic call records are not anchors; before has no type field, so callers must exclude them. No next cursor or completion state is provided; empty/short batches and timeouts do not prove exhaustion. Do not automatically retry unknown outcomes. Groups/channels return 400 unsupported_conversation_type; other channels return 501 unsupported_by_provider.
+Request private conversation history. For WhatsApp provide one native message anchor including its ID, time and direction. For TikTok begin with history_cursor and continue with data.history.next_cursor in before.cursor. A successful request schedules delivery through conversation.history. Avoid resubmitting an uncertain request.
 
 | Property        | Value                                                                                  |
 | --------------- | -------------------------------------------------------------------------------------- |
@@ -745,14 +833,11 @@ WhatsApp user conversations only, excluding whatsapp-protocol. Use a native cont
 
 JSON request body.
 
-| Field                    | Required | Type                                   | Constraints                       | Description                                                                                                                                                                                                     |
-| ------------------------ | -------- | -------------------------------------- | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `body.conversation_id`   | Yes      | `string`                               | pattern="^[0-9]+@lid$"            | WhatsApp user LID matching the anchor conversation; phone numbers and other conversation types are invalid.                                                                                                     |
-| `body.before`            | Yes      | `ConversationHistoryBefore`            | -                                 | Position of one native content message in the same conversation; all fields come from that message and cannot be null. Synthetic call records are invalid even with complete fields; no type field is accepted. |
-| `body.before.message_id` | Yes      | `string`                               | minLength=1, pattern="\\S"        | Native content message ID, never a synthetic call-record ID, including after trimming. Event IDs/request IDs are not substitutes.                                                                               |
-| `body.before.sent_at`    | Yes      | `string (date-time)`                   | -                                 | Message RFC3339 sent_at with Unix seconds >0; do not substitute occurred_at or current time.                                                                                                                    |
-| `body.before.direction`  | Yes      | `string enum("inbound" \| "outbound")` | enum="inbound", "outbound"        | Direction relative to this account: inbound received, outbound sent.                                                                                                                                            |
-| `body.limit`             | No       | `integer`                              | minimum=1, maximum=50, default=50 | Requested count, not guaranteed result count. Default 50 only when omitted; null/zero/nonintegers/>50 return invalid_request.                                                                                   |
+| Field                  | Required | Type                                  | Constraints                       | Description                                                                                                                   |
+| ---------------------- | -------- | ------------------------------------- | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `body.conversation_id` | Yes      | `string`                              | minLength=1                       | TikTok private conversation ID or the WhatsApp private conversation LID.                                                      |
+| `body.before`          | Yes      | `ConversationHistoryBefore \| object` | -                                 | -                                                                                                                             |
+| `body.limit`           | No       | `integer`                             | minimum=1, maximum=50, default=50 | Requested count, not guaranteed result count. Default 50 only when omitted; null/zero/nonintegers/>50 return invalid_request. |
 
 ### Responses
 

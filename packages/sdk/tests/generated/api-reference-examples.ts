@@ -144,6 +144,24 @@ export const apiReferenceExamples = {
       }
     });
   },
+  deleteConversation: async (device) => {
+    await device.deleteConversation({
+      params: {
+        path: {
+          account_id: "acc_xxx"
+        }
+      },
+      body: {
+        conversation_id: "120363000000001@g.us",
+        provider_data: {
+          last_message_id: "3EB0A1B2C3D4",
+          last_message_sent_at: "2026-09-28T03:00:00Z",
+          last_message_direction: "inbound",
+          last_message_sender_id: "987654@lid"
+        }
+      }
+    });
+  },
   deleteConversationLabel: async (device) => {
     await device.deleteConversationLabel({
       params: {
@@ -770,6 +788,18 @@ export const apiReferenceExamples = {
         }
       },
       body: {}
+    });
+  },
+  updateAccountProfile: async (device) => {
+    await device.updateAccountProfile({
+      params: {
+        path: {
+          account_id: "acc_xxx"
+        }
+      },
+      body: {
+        display_name: "Example Name"
+      }
     });
   },
   updateApiKeyStatus: async (device) => {

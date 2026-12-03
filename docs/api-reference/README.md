@@ -4,7 +4,7 @@
 
 [English](README.md) | [简体中文](../zh-CN/api-reference/README.md)
 
-This reference is generated from `contracts/device.openapi.yaml` and currently contains 78 operations.
+This reference is generated from `contracts/device.openapi.yaml` and currently contains 80 operations.
 Every operation includes parameters, request-body details, responses, and a TypeScript example.
 Field descriptions come strictly from the public contract. `-` means the contract provides no additional description; implementation details are never inferred.
 
@@ -60,14 +60,15 @@ Query available channels and metadata.
 
 Manage channel accounts.
 
-| operationId                                                | Method | Path                                    | Description                      |
-| ---------------------------------------------------------- | ------ | --------------------------------------- | -------------------------------- |
-| [`createAccount`](accounts.md#create-account)              | POST   | `/v1/accounts`                          | Create an account                |
-| [`deleteAccount`](accounts.md#delete-account)              | DELETE | `/v1/accounts/{account_id}`             | Delete an account                |
-| [`getAccount`](accounts.md#get-account)                    | GET    | `/v1/accounts/{account_id}`             | Get account details              |
-| [`getAccountOperation`](accounts.md#get-account-operation) | GET    | `/v1/account-operations/{operation_id}` | Get an account billing operation |
-| [`listAccounts`](accounts.md#list-accounts)                | GET    | `/v1/accounts`                          | List accounts                    |
-| [`updateAccount`](accounts.md#update-account)              | PATCH  | `/v1/accounts/{account_id}`             | Update an account                |
+| operationId                                                  | Method | Path                                    | Description                      |
+| ------------------------------------------------------------ | ------ | --------------------------------------- | -------------------------------- |
+| [`createAccount`](accounts.md#create-account)                | POST   | `/v1/accounts`                          | Create an account                |
+| [`deleteAccount`](accounts.md#delete-account)                | DELETE | `/v1/accounts/{account_id}`             | Delete an account                |
+| [`getAccount`](accounts.md#get-account)                      | GET    | `/v1/accounts/{account_id}`             | Get account details              |
+| [`getAccountOperation`](accounts.md#get-account-operation)   | GET    | `/v1/account-operations/{operation_id}` | Get an account billing operation |
+| [`listAccounts`](accounts.md#list-accounts)                  | GET    | `/v1/accounts`                          | List accounts                    |
+| [`updateAccount`](accounts.md#update-account)                | PATCH  | `/v1/accounts/{account_id}`             | Update an account                |
+| [`updateAccountProfile`](accounts.md#update-account-profile) | PATCH  | `/v1/accounts/{account_id}/profile`     | Update account profile           |
 
 ### Account Auth
 
@@ -115,6 +116,7 @@ Conversations, members, history requests, read state, mute, pins and labels.
 
 | operationId                                                                      | Method | Path                                                      | Description                           |
 | -------------------------------------------------------------------------------- | ------ | --------------------------------------------------------- | ------------------------------------- |
+| [`deleteConversation`](conversations.md#delete-conversation)                     | POST   | `/v1/accounts/{account_id}/conversations/delete`          | Delete conversation                   |
 | [`deleteConversationLabel`](conversations.md#delete-conversation-label)          | POST   | `/v1/accounts/{account_id}/conversations/labels/delete`   | Delete a conversation label           |
 | [`getConversation`](conversations.md#get-conversation)                           | GET    | `/v1/accounts/{account_id}/conversations/info`            | Get conversation details              |
 | [`listConversationLabels`](conversations.md#list-conversation-labels)            | GET    | `/v1/accounts/{account_id}/conversations/labels`          | List conversation labels              |
@@ -176,7 +178,7 @@ Unified message sending and message actions.
 
 ### Calls
 
-Beta workspaces can prepare, query and end WhatsApp one-to-one voice/video calls. Incoming calls are not currently available.
+All workspaces can prepare, inspect and end outbound WhatsApp one-to-one voice and video calls.
 
 | operationId                                 | Method | Path                         | Description                   |
 | ------------------------------------------- | ------ | ---------------------------- | ----------------------------- |

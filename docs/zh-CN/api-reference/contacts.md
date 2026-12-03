@@ -144,25 +144,25 @@ SDK 返回 `ApiResult<T>`，包含 `data`、`status`、可选 `requestId` 与底
 
 成功状态 `200` 的响应字段：
 
-| 字段                                    | 必有 | 类型           | 约束        | 说明                                                                                                                                                                                |
-| --------------------------------------- | ---- | -------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `result.data.request_id`                | 否   | `string`       | -           | 服务端生成的请求 ID。                                                                                                                                                               |
-| `result.data.client_request_id`         | 否   | `string`       | -           | 当客户端请求头传入合法 `X-Request-Id` 时回显。                                                                                                                                      |
-| `result.data.data`                      | 是   | `Contact`      | -           | -                                                                                                                                                                                   |
-| `result.data.data.id`                   | 是   | `string`       | -           | 联系人标识。                                                                                                                                                                        |
-| `result.data.data.conversation_id`      | 是   | `string`       | -           | 用于发送消息或定位会话的标识，请按不透明字符串保存和使用。                                                                                                                          |
-| `result.data.data.display_name`         | 是   | `string`       | -           | -                                                                                                                                                                                   |
-| `result.data.data.avatar_url`           | 是   | `string`       | -           | -                                                                                                                                                                                   |
-| `result.data.data.provider_user_id`     | 是   | `string`       | -           | 渠道用户标识，请按不透明字符串保存和使用。                                                                                                                                          |
-| `result.data.data.is_blocked`           | 否   | `boolean`      | -           | -                                                                                                                                                                                   |
-| `result.data.data.extra`                | 否   | `ContactExtra` | -           | 渠道联系人扩展资料；字段仅在 Provider 返回可靠值时出现。                                                                                                                            |
-| `result.data.data.extra.phone`          | 否   | `string`       | -           | WhatsApp phone JID 中解析出的纯手机号。                                                                                                                                             |
-| `result.data.data.extra.first_name`     | 否   | `string`       | -           | 当前账号通讯录中保存的联系人简称或名字部分。                                                                                                                                        |
-| `result.data.data.extra.full_name`      | 否   | `string`       | -           | 当前账号通讯录中保存的完整联系人名称。                                                                                                                                              |
-| `result.data.data.extra.push_name`      | 否   | `string`       | -           | 联系人自行在 WhatsApp 设置的个人名称。                                                                                                                                              |
-| `result.data.data.extra.username`       | 否   | `string`       | minLength=1 | WhatsApp 联系人的用户名（provider=whatsapp），与个人名称 push_name 独立。列表和详情仅在已获取到非空用户名时返回；缺失表示当前未知，不代表对方未设置，也不应据此清空已保存的用户名。 |
-| `result.data.data.extra.business_name`  | 否   | `string`       | -           | WhatsApp Business 账号的商业或认证名称。                                                                                                                                            |
-| `result.data.data.extra.redacted_phone` | 否   | `string`       | -           | Provider 仅返回部分号码时的遮蔽手机号。                                                                                                                                             |
+| 字段                                    | 必有 | 类型           | 约束        | 说明                                                                                                                                        |
+| --------------------------------------- | ---- | -------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `result.data.request_id`                | 否   | `string`       | -           | 服务端生成的请求 ID。                                                                                                                       |
+| `result.data.client_request_id`         | 否   | `string`       | -           | 当客户端请求头传入合法 `X-Request-Id` 时回显。                                                                                              |
+| `result.data.data`                      | 是   | `Contact`      | -           | -                                                                                                                                           |
+| `result.data.data.id`                   | 是   | `string`       | -           | 联系人标识。                                                                                                                                |
+| `result.data.data.conversation_id`      | 是   | `string`       | -           | 用于发送消息或定位会话的标识，请按不透明字符串保存和使用。                                                                                  |
+| `result.data.data.display_name`         | 是   | `string`       | -           | -                                                                                                                                           |
+| `result.data.data.avatar_url`           | 是   | `string`       | -           | -                                                                                                                                           |
+| `result.data.data.provider_user_id`     | 是   | `string`       | -           | 渠道用户标识，请按不透明字符串保存和使用。                                                                                                  |
+| `result.data.data.is_blocked`           | 否   | `boolean`      | -           | -                                                                                                                                           |
+| `result.data.data.extra`                | 否   | `ContactExtra` | -           | 渠道联系人扩展资料；字段仅在 Provider 返回可靠值时出现。                                                                                    |
+| `result.data.data.extra.phone`          | 否   | `string`       | -           | WhatsApp phone JID 中解析出的纯手机号。                                                                                                     |
+| `result.data.data.extra.first_name`     | 否   | `string`       | -           | 当前账号通讯录中保存的联系人简称或名字部分。                                                                                                |
+| `result.data.data.extra.full_name`      | 否   | `string`       | -           | 当前账号通讯录中保存的完整联系人名称。                                                                                                      |
+| `result.data.data.extra.push_name`      | 否   | `string`       | -           | 联系人自行在 WhatsApp 设置的个人名称。                                                                                                      |
+| `result.data.data.extra.username`       | 否   | `string`       | minLength=1 | WhatsApp 或 TikTok 联系人的用户名。WhatsApp 列表和详情、TikTok 详情仅在取得非空用户名时返回。用户名独立于昵称，缺失时应保留已保存的用户名。 |
+| `result.data.data.extra.business_name`  | 否   | `string`       | -           | WhatsApp Business 账号的商业或认证名称。                                                                                                    |
+| `result.data.data.extra.redacted_phone` | 否   | `string`       | -           | Provider 仅返回部分号码时的遮蔽手机号。                                                                                                     |
 
 ### TypeScript 示例
 
@@ -194,6 +194,8 @@ console.log(result.data.data);
 
 获取联系人详情
 
+支持 `whatsapp`、`whatsapp-protocol`、`line`、`twitter`（X）和 `tiktok`。 TikTok 返回昵称 `display_name`、可用的头像 `avatar_url` 和可选的用户名 `extra.username`。 `id` 和 `provider_user_id` 均为 TikTok 用户 ID，`conversation_id` 为空字符串。 X 按用户名查询资料，返回的 `id` 是 X 用户名，`provider_user_id` 和 `conversation_id` 都是该用户的数字 ID 字符串。查询成功仅表示已取得用户资料。
+
 | 属性     | 值                                                                     |
 | -------- | ---------------------------------------------------------------------- |
 | HTTP     | `GET` `/v1/accounts/{account_id}/contacts/info`                        |
@@ -205,10 +207,10 @@ console.log(result.data.data);
 
 ### 参数
 
-| SDK 字段                  | 位置  | 必填 | 类型     | 示例            | 约束 | 说明                                                                                                                                                                                     |
-| ------------------------- | ----- | ---- | -------- | --------------- | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `params.path.account_id`  | path  | 是   | `string` | `"acc_xxx"`     | -    | device-api 签发的账号 public_id，例如 `acc_xxx`。                                                                                                                                        |
-| `params.query.contact_id` | query | 是   | `string` | `"contact_xxx"` | -    | 渠道侧联系人标识，按不透明字符串传递。`whatsapp` 和 `whatsapp-protocol` 统一使用 LID（`xxx@lid`）；`whatsapp-protocol` 联系人资料字段缺失时仍可能返回成功， 调用方应以实际返回字段为准。 |
+| SDK 字段                  | 位置  | 必填 | 类型     | 示例            | 约束 | 说明                                                                                                                                                                                                                                                                                                             |
+| ------------------------- | ----- | ---- | -------- | --------------- | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `params.path.account_id`  | path  | 是   | `string` | `"acc_xxx"`     | -    | device-api 签发的账号 public_id，例如 `acc_xxx`。                                                                                                                                                                                                                                                                |
+| `params.query.contact_id` | query | 是   | `string` | `"contact_xxx"` | -    | 渠道侧联系人标识，按字符串传递。X（`twitter`）使用不带 `@` 的用户名，例如 `alice_example`。 TikTok 使用单个数字用户 ID，例如对方入站私信的 `data.sender.id`。 `whatsapp` 和 `whatsapp-protocol` 统一使用 LID（`xxx@lid`）；`whatsapp-protocol` 联系人资料字段缺失时仍可能返回成功， 调用方应以实际返回字段为准。 |
 
 ### 请求体
 
@@ -232,25 +234,25 @@ SDK 返回 `ApiResult<T>`，包含 `data`、`status`、可选 `requestId` 与底
 
 成功状态 `200` 的响应字段：
 
-| 字段                                    | 必有 | 类型           | 约束        | 说明                                                                                                                                                                                |
-| --------------------------------------- | ---- | -------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `result.data.request_id`                | 否   | `string`       | -           | 服务端生成的请求 ID。                                                                                                                                                               |
-| `result.data.client_request_id`         | 否   | `string`       | -           | 当客户端请求头传入合法 `X-Request-Id` 时回显。                                                                                                                                      |
-| `result.data.data`                      | 是   | `Contact`      | -           | -                                                                                                                                                                                   |
-| `result.data.data.id`                   | 是   | `string`       | -           | 联系人标识。                                                                                                                                                                        |
-| `result.data.data.conversation_id`      | 是   | `string`       | -           | 用于发送消息或定位会话的标识，请按不透明字符串保存和使用。                                                                                                                          |
-| `result.data.data.display_name`         | 是   | `string`       | -           | -                                                                                                                                                                                   |
-| `result.data.data.avatar_url`           | 是   | `string`       | -           | -                                                                                                                                                                                   |
-| `result.data.data.provider_user_id`     | 是   | `string`       | -           | 渠道用户标识，请按不透明字符串保存和使用。                                                                                                                                          |
-| `result.data.data.is_blocked`           | 否   | `boolean`      | -           | -                                                                                                                                                                                   |
-| `result.data.data.extra`                | 否   | `ContactExtra` | -           | 渠道联系人扩展资料；字段仅在 Provider 返回可靠值时出现。                                                                                                                            |
-| `result.data.data.extra.phone`          | 否   | `string`       | -           | WhatsApp phone JID 中解析出的纯手机号。                                                                                                                                             |
-| `result.data.data.extra.first_name`     | 否   | `string`       | -           | 当前账号通讯录中保存的联系人简称或名字部分。                                                                                                                                        |
-| `result.data.data.extra.full_name`      | 否   | `string`       | -           | 当前账号通讯录中保存的完整联系人名称。                                                                                                                                              |
-| `result.data.data.extra.push_name`      | 否   | `string`       | -           | 联系人自行在 WhatsApp 设置的个人名称。                                                                                                                                              |
-| `result.data.data.extra.username`       | 否   | `string`       | minLength=1 | WhatsApp 联系人的用户名（provider=whatsapp），与个人名称 push_name 独立。列表和详情仅在已获取到非空用户名时返回；缺失表示当前未知，不代表对方未设置，也不应据此清空已保存的用户名。 |
-| `result.data.data.extra.business_name`  | 否   | `string`       | -           | WhatsApp Business 账号的商业或认证名称。                                                                                                                                            |
-| `result.data.data.extra.redacted_phone` | 否   | `string`       | -           | Provider 仅返回部分号码时的遮蔽手机号。                                                                                                                                             |
+| 字段                                    | 必有 | 类型           | 约束        | 说明                                                                                                                                        |
+| --------------------------------------- | ---- | -------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `result.data.request_id`                | 否   | `string`       | -           | 服务端生成的请求 ID。                                                                                                                       |
+| `result.data.client_request_id`         | 否   | `string`       | -           | 当客户端请求头传入合法 `X-Request-Id` 时回显。                                                                                              |
+| `result.data.data`                      | 是   | `Contact`      | -           | -                                                                                                                                           |
+| `result.data.data.id`                   | 是   | `string`       | -           | 联系人标识。                                                                                                                                |
+| `result.data.data.conversation_id`      | 是   | `string`       | -           | 用于发送消息或定位会话的标识，请按不透明字符串保存和使用。                                                                                  |
+| `result.data.data.display_name`         | 是   | `string`       | -           | -                                                                                                                                           |
+| `result.data.data.avatar_url`           | 是   | `string`       | -           | -                                                                                                                                           |
+| `result.data.data.provider_user_id`     | 是   | `string`       | -           | 渠道用户标识，请按不透明字符串保存和使用。                                                                                                  |
+| `result.data.data.is_blocked`           | 否   | `boolean`      | -           | -                                                                                                                                           |
+| `result.data.data.extra`                | 否   | `ContactExtra` | -           | 渠道联系人扩展资料；字段仅在 Provider 返回可靠值时出现。                                                                                    |
+| `result.data.data.extra.phone`          | 否   | `string`       | -           | WhatsApp phone JID 中解析出的纯手机号。                                                                                                     |
+| `result.data.data.extra.first_name`     | 否   | `string`       | -           | 当前账号通讯录中保存的联系人简称或名字部分。                                                                                                |
+| `result.data.data.extra.full_name`      | 否   | `string`       | -           | 当前账号通讯录中保存的完整联系人名称。                                                                                                      |
+| `result.data.data.extra.push_name`      | 否   | `string`       | -           | 联系人自行在 WhatsApp 设置的个人名称。                                                                                                      |
+| `result.data.data.extra.username`       | 否   | `string`       | minLength=1 | WhatsApp 或 TikTok 联系人的用户名。WhatsApp 列表和详情、TikTok 详情仅在取得非空用户名时返回。用户名独立于昵称，缺失时应保留已保存的用户名。 |
+| `result.data.data.extra.business_name`  | 否   | `string`       | -           | WhatsApp Business 账号的商业或认证名称。                                                                                                    |
+| `result.data.data.extra.redacted_phone` | 否   | `string`       | -           | Provider 仅返回部分号码时的遮蔽手机号。                                                                                                     |
 
 ### TypeScript 示例
 
@@ -448,28 +450,28 @@ SDK 返回 `ApiResult<T>`，包含 `data`、`status`、可选 `requestId` 与底
 
 成功状态 `200` 的响应字段：
 
-| 字段                                            | 必有 | 类型                | 约束        | 说明                                                                                                                                                                                |
-| ----------------------------------------------- | ---- | ------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `result.data.request_id`                        | 否   | `string`            | -           | 服务端生成的请求 ID。                                                                                                                                                               |
-| `result.data.client_request_id`                 | 否   | `string`            | -           | 当客户端请求头传入合法 `X-Request-Id` 时回显。                                                                                                                                      |
-| `result.data.data`                              | 是   | `ContactListResult` | -           | -                                                                                                                                                                                   |
-| `result.data.data.items`                        | 是   | `Array<Contact>`    | -           | -                                                                                                                                                                                   |
-| `result.data.data.items[].id`                   | 是   | `string`            | -           | 联系人标识。                                                                                                                                                                        |
-| `result.data.data.items[].conversation_id`      | 是   | `string`            | -           | 用于发送消息或定位会话的标识，请按不透明字符串保存和使用。                                                                                                                          |
-| `result.data.data.items[].display_name`         | 是   | `string`            | -           | -                                                                                                                                                                                   |
-| `result.data.data.items[].avatar_url`           | 是   | `string`            | -           | -                                                                                                                                                                                   |
-| `result.data.data.items[].provider_user_id`     | 是   | `string`            | -           | 渠道用户标识，请按不透明字符串保存和使用。                                                                                                                                          |
-| `result.data.data.items[].is_blocked`           | 否   | `boolean`           | -           | -                                                                                                                                                                                   |
-| `result.data.data.items[].extra`                | 否   | `ContactExtra`      | -           | 渠道联系人扩展资料；字段仅在 Provider 返回可靠值时出现。                                                                                                                            |
-| `result.data.data.items[].extra.phone`          | 否   | `string`            | -           | WhatsApp phone JID 中解析出的纯手机号。                                                                                                                                             |
-| `result.data.data.items[].extra.first_name`     | 否   | `string`            | -           | 当前账号通讯录中保存的联系人简称或名字部分。                                                                                                                                        |
-| `result.data.data.items[].extra.full_name`      | 否   | `string`            | -           | 当前账号通讯录中保存的完整联系人名称。                                                                                                                                              |
-| `result.data.data.items[].extra.push_name`      | 否   | `string`            | -           | 联系人自行在 WhatsApp 设置的个人名称。                                                                                                                                              |
-| `result.data.data.items[].extra.username`       | 否   | `string`            | minLength=1 | WhatsApp 联系人的用户名（provider=whatsapp），与个人名称 push_name 独立。列表和详情仅在已获取到非空用户名时返回；缺失表示当前未知，不代表对方未设置，也不应据此清空已保存的用户名。 |
-| `result.data.data.items[].extra.business_name`  | 否   | `string`            | -           | WhatsApp Business 账号的商业或认证名称。                                                                                                                                            |
-| `result.data.data.items[].extra.redacted_phone` | 否   | `string`            | -           | Provider 仅返回部分号码时的遮蔽手机号。                                                                                                                                             |
-| `result.data.data.next_cursor`                  | 否   | `string`            | -           | -                                                                                                                                                                                   |
-| `result.data.data.has_more`                     | 是   | `boolean`           | -           | -                                                                                                                                                                                   |
+| 字段                                            | 必有 | 类型                | 约束        | 说明                                                                                                                                        |
+| ----------------------------------------------- | ---- | ------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `result.data.request_id`                        | 否   | `string`            | -           | 服务端生成的请求 ID。                                                                                                                       |
+| `result.data.client_request_id`                 | 否   | `string`            | -           | 当客户端请求头传入合法 `X-Request-Id` 时回显。                                                                                              |
+| `result.data.data`                              | 是   | `ContactListResult` | -           | -                                                                                                                                           |
+| `result.data.data.items`                        | 是   | `Array<Contact>`    | -           | -                                                                                                                                           |
+| `result.data.data.items[].id`                   | 是   | `string`            | -           | 联系人标识。                                                                                                                                |
+| `result.data.data.items[].conversation_id`      | 是   | `string`            | -           | 用于发送消息或定位会话的标识，请按不透明字符串保存和使用。                                                                                  |
+| `result.data.data.items[].display_name`         | 是   | `string`            | -           | -                                                                                                                                           |
+| `result.data.data.items[].avatar_url`           | 是   | `string`            | -           | -                                                                                                                                           |
+| `result.data.data.items[].provider_user_id`     | 是   | `string`            | -           | 渠道用户标识，请按不透明字符串保存和使用。                                                                                                  |
+| `result.data.data.items[].is_blocked`           | 否   | `boolean`           | -           | -                                                                                                                                           |
+| `result.data.data.items[].extra`                | 否   | `ContactExtra`      | -           | 渠道联系人扩展资料；字段仅在 Provider 返回可靠值时出现。                                                                                    |
+| `result.data.data.items[].extra.phone`          | 否   | `string`            | -           | WhatsApp phone JID 中解析出的纯手机号。                                                                                                     |
+| `result.data.data.items[].extra.first_name`     | 否   | `string`            | -           | 当前账号通讯录中保存的联系人简称或名字部分。                                                                                                |
+| `result.data.data.items[].extra.full_name`      | 否   | `string`            | -           | 当前账号通讯录中保存的完整联系人名称。                                                                                                      |
+| `result.data.data.items[].extra.push_name`      | 否   | `string`            | -           | 联系人自行在 WhatsApp 设置的个人名称。                                                                                                      |
+| `result.data.data.items[].extra.username`       | 否   | `string`            | minLength=1 | WhatsApp 或 TikTok 联系人的用户名。WhatsApp 列表和详情、TikTok 详情仅在取得非空用户名时返回。用户名独立于昵称，缺失时应保留已保存的用户名。 |
+| `result.data.data.items[].extra.business_name`  | 否   | `string`            | -           | WhatsApp Business 账号的商业或认证名称。                                                                                                    |
+| `result.data.data.items[].extra.redacted_phone` | 否   | `string`            | -           | Provider 仅返回部分号码时的遮蔽手机号。                                                                                                     |
+| `result.data.data.next_cursor`                  | 否   | `string`            | -           | -                                                                                                                                           |
+| `result.data.data.has_more`                     | 是   | `boolean`           | -           | -                                                                                                                                           |
 
 ### TypeScript 示例
 

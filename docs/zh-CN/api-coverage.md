@@ -21,6 +21,7 @@
 | device | [`createWebhookEndpoint`](api-reference/webhook-endpoints.md#create-webhook-endpoint)           | POST   | `/v1/webhook-endpoints`                                   | explicit | never      | never | secret input                |
 | device | [`deactivateWebhookEndpoint`](api-reference/webhook-endpoints.md#deactivate-webhook-endpoint)   | POST   | `/v1/webhook-endpoints/{endpoint_id}/deactivate`          | explicit | never      | never | -                           |
 | device | [`deleteAccount`](api-reference/accounts.md#delete-account)                                     | DELETE | `/v1/accounts/{account_id}`                               | explicit | never      | never | -                           |
+| device | [`deleteConversation`](api-reference/conversations.md#delete-conversation)                      | POST   | `/v1/accounts/{account_id}/conversations/delete`          | explicit | never      | never | -                           |
 | device | [`deleteConversationLabel`](api-reference/conversations.md#delete-conversation-label)           | POST   | `/v1/accounts/{account_id}/conversations/labels/delete`   | explicit | never      | never | -                           |
 | device | [`deleteWebhookEndpoint`](api-reference/webhook-endpoints.md#delete-webhook-endpoint)           | DELETE | `/v1/webhook-endpoints/{endpoint_id}`                     | explicit | never      | never | -                           |
 | device | [`editMessage`](api-reference/messages.md#edit-message)                                         | POST   | `/v1/messages/edit`                                       | explicit | never      | never | -                           |
@@ -79,6 +80,7 @@
 | device | [`unmuteConversation`](api-reference/conversations.md#unmute-conversation)                      | POST   | `/v1/accounts/{account_id}/conversations/unmute`          | explicit | never      | never | -                           |
 | device | [`unpinConversation`](api-reference/conversations.md#unpin-conversation)                        | POST   | `/v1/accounts/{account_id}/conversations/unpin`           | explicit | never      | never | -                           |
 | device | [`updateAccount`](api-reference/accounts.md#update-account)                                     | PATCH  | `/v1/accounts/{account_id}`                               | explicit | never      | never | secret input, secret output |
+| device | [`updateAccountProfile`](api-reference/accounts.md#update-account-profile)                      | PATCH  | `/v1/accounts/{account_id}/profile`                       | explicit | never      | never | secret input                |
 | device | [`updateApiKeyStatus`](api-reference/api-keys.md#update-api-key-status)                         | PATCH  | `/v1/api-keys/{key_id}`                                   | explicit | write      | never | -                           |
 | device | [`updateGroupInfo`](api-reference/groups.md#update-group-info)                                  | POST   | `/v1/accounts/{account_id}/groups/update-info`            | explicit | never      | never | -                           |
 | device | [`updateGroupJoinRequests`](api-reference/groups.md#update-group-join-requests)                 | POST   | `/v1/accounts/{account_id}/groups/join-requests/update`   | explicit | never      | never | -                           |
@@ -87,7 +89,7 @@
 | device | [`updateWorkspace`](api-reference/workspace.md#update-workspace)                                | PATCH  | `/v1/workspace`                                           | explicit | never      | never | -                           |
 | device | [`upsertConversationLabel`](api-reference/conversations.md#upsert-conversation-label)           | POST   | `/v1/accounts/{account_id}/conversations/labels/upsert`   | explicit | never      | never | -                           |
 
-- 公开 operation：78
-- SDK 显式方法：78
+- 公开 operation：80
+- SDK 显式方法：80
 - 可进入 MCP registry 的 operation：4
-- MCP 永久排除：74
+- MCP 永久排除：76

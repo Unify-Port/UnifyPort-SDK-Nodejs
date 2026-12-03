@@ -412,7 +412,7 @@ describe("MCP protocol surface", () => {
       const firstContent = coverage.contents[0];
       expect(
         firstContent !== undefined && "text" in firstContent ? firstContent.text : ""
-      ).toContain('"sourceOperations": 78');
+      ).toContain('"sourceOperations": 80');
 
       await expect(
         client.callTool({ name: "device_get_account", arguments: {} })
