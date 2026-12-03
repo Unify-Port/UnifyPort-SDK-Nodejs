@@ -100,6 +100,6 @@ describe("Facebook contract and MCP boundary", () => {
       expect(registry.registrations.has(deviceOperations[id].toolName)).toBe(false);
     }
     expect(registry.definitions.some((t) => t.name.includes("receiveFacebook"))).toBe(false);
-    expect(Object.keys(deviceOperations)).toHaveLength(78);
+    expect(Object.keys(deviceOperations)).toHaveLength(80);
   });
 });

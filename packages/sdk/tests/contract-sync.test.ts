@@ -195,6 +195,7 @@ describe("current public contract", () => {
     const requests: Request[] = [];
     const sdk = client(async (request) => {
       requests.push(request);
+      if (request.url.endsWith("/auth-sessions")) return json({ data: {} }, 201);
       return json({ data: { display_name: "rejected", avatar_url: "confirmed" } }, 207);
     });
     const result = await sdk.updateAccountProfile({
