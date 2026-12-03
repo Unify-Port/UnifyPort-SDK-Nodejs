@@ -4,7 +4,7 @@
 
 [English](../../api-reference/README.md) | [简体中文](README.md)
 
-本 Reference 由 `contracts/device.openapi.yaml` 自动生成，当前包含 78 个 operation。
+本 Reference 由 `contracts/device.openapi.yaml` 自动生成，当前包含 80 个 operation。
 每个 operation 都提供参数、请求体、响应和 TypeScript 调用示例。
 字段说明严格来自公开契约；`-` 表示契约尚未提供额外说明，不根据实现推测。
 
@@ -60,14 +60,15 @@ workspace API Key 管理。
 
 管理渠道账号资源。
 
-| operationId                                                | Method | Path                                    | 说明             |
-| ---------------------------------------------------------- | ------ | --------------------------------------- | ---------------- |
-| [`createAccount`](accounts.md#create-account)              | POST   | `/v1/accounts`                          | 创建账号         |
-| [`deleteAccount`](accounts.md#delete-account)              | DELETE | `/v1/accounts/{account_id}`             | 删除账号         |
-| [`getAccount`](accounts.md#get-account)                    | GET    | `/v1/accounts/{account_id}`             | 获取账号详情     |
-| [`getAccountOperation`](accounts.md#get-account-operation) | GET    | `/v1/account-operations/{operation_id}` | 查询账号计费操作 |
-| [`listAccounts`](accounts.md#list-accounts)                | GET    | `/v1/accounts`                          | 列出账号         |
-| [`updateAccount`](accounts.md#update-account)              | PATCH  | `/v1/accounts/{account_id}`             | 更新账号         |
+| operationId                                                  | Method | Path                                    | 说明                 |
+| ------------------------------------------------------------ | ------ | --------------------------------------- | -------------------- |
+| [`createAccount`](accounts.md#create-account)                | POST   | `/v1/accounts`                          | 创建账号             |
+| [`deleteAccount`](accounts.md#delete-account)                | DELETE | `/v1/accounts/{account_id}`             | 删除账号             |
+| [`getAccount`](accounts.md#get-account)                      | GET    | `/v1/accounts/{account_id}`             | 获取账号详情         |
+| [`getAccountOperation`](accounts.md#get-account-operation)   | GET    | `/v1/account-operations/{operation_id}` | 查询账号计费操作     |
+| [`listAccounts`](accounts.md#list-accounts)                  | GET    | `/v1/accounts`                          | 列出账号             |
+| [`updateAccount`](accounts.md#update-account)                | PATCH  | `/v1/accounts/{account_id}`             | 更新账号             |
+| [`updateAccountProfile`](accounts.md#update-account-profile) | PATCH  | `/v1/accounts/{account_id}/profile`     | 修改渠道账号本人资料 |
 
 ### Account Auth
 
@@ -115,6 +116,7 @@ workspace API Key 管理。
 
 | operationId                                                                      | Method | Path                                                      | 说明                 |
 | -------------------------------------------------------------------------------- | ------ | --------------------------------------------------------- | -------------------- |
+| [`deleteConversation`](conversations.md#delete-conversation)                     | POST   | `/v1/accounts/{account_id}/conversations/delete`          | 删除会话             |
 | [`deleteConversationLabel`](conversations.md#delete-conversation-label)          | POST   | `/v1/accounts/{account_id}/conversations/labels/delete`   | 删除会话标签         |
 | [`getConversation`](conversations.md#get-conversation)                           | GET    | `/v1/accounts/{account_id}/conversations/info`            | 获取会话详情         |
 | [`listConversationLabels`](conversations.md#list-conversation-labels)            | GET    | `/v1/accounts/{account_id}/conversations/labels`          | 列出会话标签         |
@@ -176,7 +178,7 @@ workspace API Key 管理。
 
 ### Calls
 
-仅内测工作区可准备、查询和结束 WhatsApp 单聊语音或视频通话；呼入暂未开放。
+所有工作区均可准备、查询和结束 WhatsApp 单聊语音或视频外呼。
 
 | operationId                                 | Method | Path                         | 说明                 |
 | ------------------------------------------- | ------ | ---------------------------- | -------------------- |

@@ -12,7 +12,7 @@ export interface paths {
         };
         /**
          * 查询账号计费操作
-         * @description 只返回当前 API Key 工作区的安全业务结果。REVIEW 表示结果尚未确认，不代表已经退款。 创建成功后应复用原账号并查询本操作；没有提供幂等键的后续请求会视为新的建号。
+         * @description 只返回当前 API Key 工作区的安全业务结果。REVIEW 表示结果尚未确认，不代表已经退款。 创建成功后应复用原账号并查询本操作；没有提供幂等键的后续请求会视为新的建号。 CREATE 操作处于 PENDING 或 PROCESSING 时继续等待，SUCCEEDED 后可启动授权；FAILED 或 REVIEW 时停止自动启动并核查原账号。
          */
         get: operations["getAccountOperation"];
         put?: never;
@@ -38,7 +38,7 @@ export interface paths {
         put?: never;
         /**
          * 创建账号
-         * @description `region` 表示默认网络出口地区；指定自定义 `proxy` 时沿用原代理规则。已有账号不会因默认分配策略调整而迁移。 额度和余额模式没有合格默认容量时可能返回 409 `egress_region_unavailable`（20031）；配置暂不可确认返回 409 `egress_configuration_pending`（20032）；默认分配暂时关闭返回 503 `network_maintenance`（20035）。 额度模式创建不提供请求去重或历史结果重放；响应结果不明时请先核对账号列表，避免重复创建。 额度模式兼容原请求；余额模式直接创建，在同一事务内按当前梯度核价并扣款，不需要报价接口。 余额模式优先使用所选地区的直连容量；没有直连候选且未指定自定义 `proxy` 时，Telegram、WhatsApp 和 WhatsApp Protocol TCP 可使用已启用的平台代理补充。未开放的渠道仍沿用原分配规则。 代理分配与核价扣款原子提交；分配竞争或配置不可用不会自动改选其他候选。删除或退款完成不保证该地区立即有新容量。 同一工作区同步建号执行中，第二笔请求立即返回 409 wallet_account_creation_in_progress（20030）；请等待前一笔完成。 Idempotency-Key 可选。同工作区同键同参数返回原账号和周期，不重复扣款；同键异请求返回冲突。 未传幂等键时，前一笔完成后的再次请求视为新建号；调用方负责避免重复提交。 有键重试返回首次创建的安全身份与周期快照，即使账号随后删除也不会再次建号或扣款；当前状态请查询原操作。 新建事务提交后计时 720 小时，必要配置异步执行；返回账号不代表已完成渠道授权。 未扫码、重新授权、掉线和重连均不重新扣款或重置周期。本版不执行自动续费或到期停服。 余额不足返回 409 wallet_insufficient_funds（20023）；同键异请求返回 409 wallet_idempotency_conflict（20024）。 新消费关闭返回 409 wallet_workspace_disabled（20022）；资金或配置不可用返回 503 wallet_unavailable（20028）。
+         * @description `region` 表示默认网络出口地区；指定自定义 `proxy` 时沿用原代理规则。已有账号不会因默认分配策略调整而迁移。 额度和余额模式没有合格默认容量时可能返回 409 `egress_region_unavailable`（20031）；配置暂不可确认返回 409 `egress_configuration_pending`（20032）；默认分配暂时关闭返回 503 `network_maintenance`（20035）。 额度模式创建不提供请求去重或历史结果重放；响应结果不明时请先核对账号列表，避免重复创建。 额度模式兼容原请求；余额模式直接创建，在同一事务内按当前梯度核价并扣款，不需要报价接口。 余额模式优先使用所选地区的直连容量；没有直连候选且未指定自定义 `proxy` 时，Telegram、WhatsApp 和 WhatsApp Protocol TCP 可使用已启用的平台代理补充。未开放的渠道仍沿用原分配规则。 代理分配与核价扣款原子提交；分配竞争或配置不可用不会自动改选其他候选。删除或退款完成不保证该地区立即有新容量。 额度和余额模式的短暂创建竞争会有限等待；超过等待上限仍繁忙时，同工作区余额建号竞争返回 409 wallet_account_creation_in_progress（20030），地区分配竞争返回 409 account_allocation_busy（20011），均附带 Retry-After: 1，建议稍后重试。 Idempotency-Key 可选。同工作区同键同参数返回原账号和周期，不重复扣款；同键异请求返回冲突。 未传幂等键时，前一笔完成后的再次请求视为新建号；调用方负责避免重复提交。 有键重试返回首次创建的安全身份与周期快照，即使账号随后删除也不会再次建号或扣款；当前状态请查询原操作。 新建事务提交后计时 720 小时，必要配置异步执行；返回账号不代表已完成渠道授权。 无需额外配置的余额账号在创建响应返回前完成 CREATE 操作；需要配置的账号通过 data.billing.operation_id 查询 GET /v1/account-operations/{operation_id}，等待 data.state=SUCCEEDED 后再启动授权。 billing.state=ACTIVE 仅表示计费周期有效，不代表 CREATE 操作完成；初始化期间启动授权返回 409 wallet_account_creation_in_progress（20030），等待完成后复用原账号重试，不要重新建号。 未扫码、重新授权、掉线和重连均不重新扣款或重置周期。本版不执行自动续费或到期停服。 余额不足返回 409 wallet_insufficient_funds（20023）；同键异请求返回 409 wallet_idempotency_conflict（20024）。 新消费关闭返回 409 wallet_workspace_disabled（20022）；资金或配置不可用返回 503 wallet_unavailable（20028）。
          */
         post: operations["createAccount"];
         delete?: never;
@@ -67,7 +67,7 @@ export interface paths {
         head?: never;
         /**
          * 更新账号
-         * @description 实际改变 `auth_mode` 时，请求体必须仅包含该字段，目标模式必须为该渠道支持的方式。 同一账号须串行切换：先暂停授权（含二维码轮询）、运行、配置及删除操作并等待在途请求处理结束，切换完成后再继续；切换不能撤回已发给渠道的请求。 实际变更 `provider` 时也须暂停同账号其他业务操作并等待在途请求处理结束；变更请求处理结束且结果确认后再恢复。失败或超时导致处理状态或结果不确定时保持暂停，先确认后继续。原样回传当前 `provider` 不增加该串行要求。 切换至 `code` 前须先保存手机号；缺少手机号返回 400 `auth_mode_phone_required`。 Telegram、WhatsApp 实际切换会清除旧会话，包括已授权会话；完成后旧授权会话记录统一为 `cancelled`，临时材料清空，调用方应重新授权。 成功后保存目标模式，授权状态为 `pending_auth`，运行状态为 `stopped`；不自动启动授权或连接。 提交与当前相同的模式保留当前授权进度和临时材料，不重启授权；其他字段仍按普通部分更新处理。 清理失败时不提交目标模式，但远端会话可能已经清除；可重试仅包含同一目标 `auth_mode` 的 PATCH。 清理失败或切换结果未确认（包括超时）时仍须暂停上述操作，直到同一目标模式切换完成；提交当前模式的无操作成功不表示未决切换已完成。 请求明确在参数校验阶段被拒绝且没有此前未完成的切换时，可修正参数或补齐配置后重新发起。 切换冲突返回 409 `provider_not_ready`。成功响应继续使用原账号结构，授权状态通过既有授权查询读取。 TikTok 账号更新无法安全完成或被中断时返回 502 provider_unavailable。 收到该错误后先重新查询账号状态，再决定是否重新提交更新。
+         * @description 实际改变 `auth_mode` 时，请求体必须仅包含该字段，目标模式必须为该渠道支持的方式。 同一账号须串行切换：先暂停授权（含二维码轮询）、运行、配置及删除操作并等待在途请求处理结束，切换完成后再继续；切换不能撤回已发给渠道的请求。 实际变更 `provider` 时也须暂停同账号其他业务操作并等待在途请求处理结束；变更请求处理结束且结果确认后再恢复。失败或超时导致处理状态或结果不确定时保持暂停，先确认后继续。原样回传当前 `provider` 不增加该串行要求。 切换至 `code` 前须先保存手机号；缺少手机号返回 400 `auth_mode_phone_required`。 Telegram、WhatsApp 实际切换会清除旧会话，包括已授权会话；完成后旧授权会话记录统一为 `cancelled`，临时材料清空，调用方应重新授权。 成功后保存目标模式，授权状态为 `pending_auth`，运行状态为 `stopped`；不自动启动授权或连接。 提交与当前相同的模式保留当前授权进度和临时材料，不重启授权；其他字段仍按普通部分更新处理。 清理失败时不提交目标模式，但远端会话可能已经清除；可重试仅包含同一目标 `auth_mode` 的 PATCH。 清理失败或切换结果未确认（包括超时）时仍须暂停上述操作，直到同一目标模式切换完成；提交当前模式的无操作成功不表示未决切换已完成。 请求明确在参数校验阶段被拒绝且没有此前未完成的切换时，可修正参数或补齐配置后重新发起。 切换冲突返回 409 `provider_not_ready`。成功响应继续使用原账号结构，授权状态通过既有授权查询读取。 TikTok 账号更新无法安全完成或被中断时返回 502 provider_unavailable。 TikTok 支持普通配置更新；扫码与 session 模式不能原地切换。 收到该错误后先重新查询账号状态，再决定是否重新提交更新。
          */
         patch: operations["updateAccount"];
         trace?: never;
@@ -100,7 +100,7 @@ export interface paths {
         put?: never;
         /**
          * 创建 Provider 授权会话
-         * @description 为当前账号创建短期有效的 Provider 授权会话，并返回可在浏览器中打开的 `authorize_url`。当前仅支持使用 `qrcode` 授权模式的 WhatsApp 账号。 创建与授权模式切换冲突时返回 `409 provider_not_ready`，重新查询当前模式后再重试。
+         * @description 为当前账号创建短期有效的 Provider 授权会话，并返回可在浏览器中打开的 `authorize_url`。当前仅支持使用 `qrcode` 授权模式的 WhatsApp 账号。 创建与授权模式切换冲突时返回 `409 provider_not_ready`，重新查询当前模式后再重试。 使用旧字段 `return_url` 或传入无效的 HTTPS 回跳地址时返回 `400 invalid_request`。
          */
         post: operations["createAccountAuthSession"];
         delete?: never;
@@ -177,7 +177,7 @@ export interface paths {
         put?: never;
         /**
          * 提交 Passkey 凭证响应
-         * @description 向当前账号的授权流程提交浏览器生成的 WebAuthn 凭证响应。 `webauthn_response` 必须是完整凭证响应序列化后的 JSON 字符串。当前仅支持 使用 `qrcode` 授权模式的 WhatsApp 账号。只有 Provider 明确拒绝输入时才恢复上一可操作步骤。
+         * @description 提交完整的 WebAuthn 凭证响应 JSON 字符串，仅适用于 WhatsApp 扫码授权。结果未知时先查询进度；收到 30021 时重新扫码。完成授权但仍未连接时显式启动运行态。
          */
         post: operations["submitAccountPasskeyResponse"];
         delete?: never;
@@ -234,7 +234,7 @@ export interface paths {
         put?: never;
         /**
          * 启动二维码授权
-         * @description TikTok 可在 body 临时传入 Boolean enable_comment 覆盖账号配置；缺省 false，非法类型返回 400 invalid_request。 显式启动或继续二维码授权。WhatsApp Provider 返回 `init` 或尚未生成二维码时， 响应保持 `pending`，不会伪装成可扫码状态。 Provider 已进入 Passkey 时会继续现有流程；响应只保留标准 `auth_payload`， 不返回 Provider 原始 `code`、`info` 或二维码兼容字段。
+         * @description 显式启动或继续扫码授权。余额账号初始化完成后再发起授权。等待二维码或继续当前 Passkey 步骤；超时后先查询当前授权进度。授权完成但尚未连接时，显式启动运行态。
          */
         post: operations["startAccountQrAuth"];
         delete?: never;
@@ -252,7 +252,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** 导入会话授权 */
+        /**
+         * 导入会话授权
+         * @description 余额账号尚在初始化时返回 409 wallet_account_creation_in_progress（20030），不会推进授权状态。查询创建响应 billing.operation_id 对应的账号操作，等待 SUCCEEDED 后使用原账号重试。
+         */
         post: operations["importAccountAuthSession"];
         delete?: never;
         options?: never;
@@ -271,7 +274,7 @@ export interface paths {
         put?: never;
         /**
          * 启动验证码类授权
-         * @description 启动 `auth_mode=code` 的授权流程。通常发送 `{}`，手机号从账号的 `provider_data.phone` 读取。 WhatsApp 手机号配对从 `data.verify_code` 读取配对码，交由用户在手机端输入， 不调用 `/auth/code`。Telegram 等待用户收到验证码后调用 `/auth/code`， 如需二次密码再调用 `/auth/password`。 `awaiting_code` 仅表示等待用户操作，不代表授权成功；通过 `GET /auth` 查询后续授权状态，并在发送消息前确认账号连接可用。
+         * @description 余额账号尚在初始化时返回 409 wallet_account_creation_in_progress（20030），不会推进授权状态。查询创建响应 billing.operation_id 对应的账号操作，等待 SUCCEEDED 后使用原账号重试。 启动 `auth_mode=code` 的授权流程。通常发送 `{}`，手机号从账号的 `provider_data.phone` 读取。 WhatsApp 手机号配对从 `data.verify_code` 读取配对码，交由用户在手机端输入， 不调用 `/auth/code`。Telegram 等待用户收到验证码后调用 `/auth/code`， 如需二次密码再调用 `/auth/password`。 `awaiting_code` 仅表示等待用户操作，不代表授权成功；通过 `GET /auth` 查询后续授权状态，并在发送消息前确认账号连接可用。
          */
         post: operations["startAccountAuth"];
         delete?: never;
@@ -358,7 +361,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** 获取联系人详情 */
+        /**
+         * 获取联系人详情
+         * @description 支持 `whatsapp`、`whatsapp-protocol`、`line`、`twitter`（X）和 `tiktok`。 TikTok 返回昵称 `display_name`、可用的头像 `avatar_url` 和可选的用户名 `extra.username`。 `id` 和 `provider_user_id` 均为 TikTok 用户 ID，`conversation_id` 为空字符串。 X 按用户名查询资料，返回的 `id` 是 X 用户名，`provider_user_id` 和 `conversation_id` 都是该用户的数字 ID 字符串。查询成功仅表示已取得用户资料。
+         */
         get: operations["getContact"];
         put?: never;
         post?: never;
@@ -431,11 +437,31 @@ export interface paths {
         };
         /**
          * 列出会话
-         * @description WhatsApp 未提供 label_id 时返回“特别关注”会话，提供时返回指定标签成员；其他 Provider 使用各自的默认会话语义。 Twitter 仅返回用户会话；next_cursor 是不透明值，has_more 为 true 时调用方应将其原样用于下一页，分页结束时 has_more 为 false 且不返回 next_cursor。格式非法或不完整的 cursor 返回 400 provider_invalid_request。
+         * @description WhatsApp 未提供 label_id 时返回“特别关注”会话，提供时返回指定标签成员；其他 Provider 使用各自的默认会话语义。 Twitter 仅返回用户会话；next_cursor 是不透明值，has_more 为 true 时调用方应将其原样用于下一页，分页结束时 has_more 为 false 且不返回 next_cursor。格式非法或不完整的 cursor 返回 400 provider_invalid_request。 Facebook 返回当前同步范围内可发送的个人 E2EE 单聊或可回复的公共主页私信，均使用 type=user。发送时使用同一账号和返回的 conversation_id。过滤后的页面可以为空，has_more 为 true 时仍可继续翻页。
          */
         get: operations["listConversations"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/accounts/{account_id}/conversations/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 删除会话
+         * @description 当前仅支持 WhatsApp（`whatsapp`），后续将扩展至其他渠道。 支持删除当前 WhatsApp 账号的私聊和群聊。请传入选中会话的完整 WhatsApp JID。 渠道拒绝会话 JID 时返回 HTTP 400，错误码为 `provider_invalid_request`。 删除仅作用于当前账号的会话，保留媒体和群成员关系。 HTTP 200 表示删除同步请求已发出。设备侧的删除状态可结合 `conversation.deleted` 事件观察。 请求超时或结果未知时，请先核对会话状态，再决定是否重新发起删除。
+         */
+        post: operations["deleteConversation"];
         delete?: never;
         options?: never;
         head?: never;
@@ -453,7 +479,7 @@ export interface paths {
         put?: never;
         /**
          * 请求补拉会话历史消息
-         * @description 仅支持 provider=whatsapp 的私聊，不包含 whatsapp-protocol；使用同一会话中一条原生内容消息的完整 before 请求更早的历史。 account_id 必须是单个非空路径段，不能包含空白或斜杠（包括编码斜杠）；入口账号参数校验失败返回 400 invalid_request。 HTTP 202 和 data.status=accepted 仅表示补拉请求已受理，不同步返回消息，也不表示历史已经拉取完成。 先订阅 conversation.history，再发起请求；可用历史批次通过该事件异步返回，并携带 data.history.source=on_demand。 顶层 request_id 仅用于本次 HTTP 请求排障，不是补拉任务 ID，不能用于关联后续回调；一次请求可能对应多个、重复或晚到的批次，也可能没有回调。 继续补拉时，从已收到的原生内容消息中选择最早且 id、sent_at、direction 完整的消息构造 before。 type=call 的合成通话记录不能作为锚点；即使三个字段完整，合成记录 ID 也不是原生消息 ID。before 不增加 type 字段，由调用方选择消息时排除通话记录。 不提供下一页游标或完成状态；不能根据空批次、消息少于 limit 或等待超时判断历史已到底，HTTP 超时后也可能收到回调，不应自动重试。 群聊和频道返回 400 unsupported_conversation_type；其他渠道返回 501 unsupported_by_provider。
+         * @description 支持 WhatsApp 和 TikTok 私聊。WhatsApp 使用同一条原生内容消息的完整位置。TikTok 首次传会话项的 history_cursor 至 before.cursor，续页传历史回调的 data.history.next_cursor。 account_id 必须是单个非空路径段，不能包含空白或斜杠（包括编码斜杠）；入口账号参数校验失败返回 400 invalid_request。 HTTP 202 和 data.status=accepted 仅表示补拉请求已受理，不同步返回消息，也不表示历史已经拉取完成。 先订阅 conversation.history，再发起请求；可用历史批次通过该事件异步返回，并携带 data.history.source=on_demand。 顶层 request_id 仅用于本次 HTTP 请求排障，不是补拉任务 ID，不能用于关联后续回调；一次请求可能对应多个、重复或晚到的批次，也可能没有回调。 WhatsApp 继续补拉时，从已收到的原生内容消息中选择最早且 id、sent_at、direction 完整的消息构造 before。 type=call 的合成通话记录不能作为锚点；即使三个字段完整，合成记录 ID 也不是原生消息 ID。before 不增加 type 字段，由调用方选择消息时排除通话记录。 WhatsApp 不提供下一页游标或完成状态；不能根据空批次、消息少于 limit 或等待超时判断历史已到底，HTTP 超时后也可能收到回调，不应自动重试。 TikTok 游标无效或不属于当前账号、会话时返回 400 invalid_request。WhatsApp 群聊和频道返回 400 unsupported_conversation_type；其他渠道返回 501 unsupported_by_provider。
          */
         post: operations["requestConversationHistory"];
         delete?: never;
@@ -471,7 +497,7 @@ export interface paths {
         };
         /**
          * 获取会话详情
-         * @description 查询目标会话详情。WhatsApp 群明确不存在或当前账号未参与该群时，返回 HTTP 404， `error.code` 为 `conversation_not_found`；`error.numeric_code` 分别为 `34004`（群不存在） 或 `34011`（账号未参与该群）。这类错误不应按临时网关故障自动重试。 未知上游业务失败、网络异常和超时仍返回 HTTP 502。
+         * @description WhatsApp 私聊和群聊的 `is_pinned` 表示当前账号的会话置顶状态。状态未知时也返回 `false`。 查询目标会话详情。WhatsApp 群明确不存在或当前账号未参与该群时，返回 HTTP 404， `error.code` 为 `conversation_not_found`；`error.numeric_code` 分别为 `34004`（群不存在） 或 `34011`（账号未参与该群）。这类错误不应按临时网关故障自动重试。 未知上游业务失败、网络异常和超时仍返回 HTTP 502。
          */
         get: operations["getConversation"];
         put?: never;
@@ -596,7 +622,7 @@ export interface paths {
         put?: never;
         /**
          * 标记会话已读
-         * @description 按账号所属渠道校验已读目标。Telegram 必须提供单个 up_to_message_id， 来自当前账号在该会话收到的消息，例如 message.received 的 data.message.id，且 data.message.direction=inbound；不能使用发送响应的 data.message_id 或事件顶层 id。 将当前账号在该会话中截至该消息（含自身及此前消息）的记录标为已读； 不支持省略消息 ID 标记整个会话，也不支持非空 up_to_message_sender_id。 WhatsApp 的消息级已读须成对提供非空 up_to_message_id 和 up_to_message_sender_id； 省略两者，或两者去除首尾空白后均为空时，标记整个会话。成功返回 data.ok=true；本次操作不查询对方已读状态，也不新增 Webhook 事件。
+         * @description 按账号所属渠道校验已读目标。Telegram 必须提供单个 up_to_message_id， 来自当前账号在该会话收到的消息，例如 message.received 的 data.message.id，且 data.message.direction=inbound；不能使用发送响应的 data.message_id 或事件顶层 id。 将当前账号在该会话中截至该消息（含自身及此前消息）的记录标为已读； 不支持省略消息 ID 标记整个会话，也不支持非空 up_to_message_sender_id。 WhatsApp 的消息级已读须成对提供非空 up_to_message_id 和 up_to_message_sender_id； 省略两者，或两者去除首尾空白后均为空时，标记整个会话。成功返回 data.ok=true；本次操作不查询对方已读状态，也不新增 Webhook 事件。 WhatsApp 语音实际开始播放时可传 receipt_type=played，须成对提供目标消息 ID 和原消息发送者。 播放回执依赖渠道能力；旧版渠道按普通已读处理。data.ok=true 表示请求处理成功，无法据此确认对端显示已播放。 渠道返回的播放回执通过 message.read Webhook 投递，data.event.receipt_type 为 played；有效渠道时间由 data.message.played_at 提供。
          */
         post: operations["markConversationRead"];
         delete?: never;
@@ -838,7 +864,7 @@ export interface paths {
         };
         /**
          * 列出本账号帖子
-         * @description 仅支持 TikTok 当前登录账号；其他渠道返回 501 unsupported_by_provider。 非法字段、null、空白 ID、分页范围错误返回 400 invalid_request（10000）。limit 默认 20，范围 1–50。 账号不存在或不属于当前工作空间返回 404 account_not_found（20020）。 归属或分页核验未完成返回可重试失败，不能视为资源不存在。 has_more=true 时提供 next_cursor；末页 has_more=false 并省略 next_cursor。 读取失败保留 provider_not_ready、provider_invalid_request、provider_unavailable 分类；其他读取失败返回 502 list_posts_failed（39002）。
+         * @description 支持 TikTok 当前登录账号的帖子、Facebook 当前登录账号的个人主页时间线；其他渠道返回 501 unsupported_by_provider。 Facebook 时间线可能包含他人在该主页发布的内容，不是首页信息流，也不保证覆盖全部历史。 非法字段、null、空白 ID、分页范围错误返回 400 invalid_request（10000）。limit 默认 20，范围 1–50。 账号不存在或不属于当前工作空间返回 404 account_not_found（20020）。 归属或分页核验未完成返回可重试失败，不能视为资源不存在。 has_more=true 时提供 next_cursor；末页 has_more=false 并省略 next_cursor。 读取失败保留 provider_not_ready、provider_invalid_request、provider_unavailable 分类；其他读取失败返回 502 list_posts_failed（39002）。
          */
         get: operations["listPosts"];
         put?: never;
@@ -860,7 +886,7 @@ export interface paths {
         put?: never;
         /**
          * 列出帖子的一级评论
-         * @description 仅支持 TikTok 当前登录账号；其他渠道返回 501 unsupported_by_provider。 可直接提交已知 post_id，无需先查询帖子列表或详情；目标是否可访问由渠道结果决定。 非法字段、null、空白 ID、分页范围错误返回 400 invalid_request（10000）。limit 默认 20，范围 1–50。 账号不存在或不属于当前工作空间返回 404 account_not_found（20020）。 分页核验未完成返回可重试失败，不能视为资源不存在。 第三方 post_id 放在 JSON body，不要求帖子属于当前账号。 TikTok 的 post_id 须为无前导零的正十进制整数字符串；不符合渠道格式时返回 400 provider_invalid_request。 仅保证一级评论，不提供完整回复分页。空列表为 []，has_more=false 时省略 next_cursor。 读取失败保留既有 provider 错误分类；其他读取失败返回 502 list_post_comments_failed（39003）。
+         * @description 支持 TikTok、Facebook 当前登录账号；其他渠道返回 501 unsupported_by_provider。 可直接提交已知 post_id，无需先查询帖子列表或详情；目标是否可访问由渠道结果决定。 非法字段、null、空白 ID、分页范围错误返回 400 invalid_request（10000）。limit 默认 20，范围 1–50。 账号不存在或不属于当前工作空间返回 404 account_not_found（20020）。 分页核验未完成返回可重试失败，不能视为资源不存在。 第三方 post_id 放在 JSON body，不要求帖子属于当前账号。 TikTok 的 post_id 须为无前导零的正十进制整数字符串；不符合渠道格式时返回 400 provider_invalid_request。 Facebook 的 post_id 支持 1–31 位无前导零的正十进制字符串或 pfbid 后跟 10–200 位字母数字，不接受 URL。评论 id 使用返回的完整字符串，不使用 legacy ID。 仅保证一级评论，不提供完整回复分页。空列表为 []，has_more=false 时省略 next_cursor。 Facebook 保持账号可见的默认排序，可能经过相关性筛选；末页不代表远端全部评论均已获取。返回的 post_id 可为核验后的规范数字 ID。 读取失败保留既有 provider 错误分类；其他读取失败返回 502 list_post_comments_failed（39003）。
          */
         post: operations["listPostComments"];
         delete?: never;
@@ -880,7 +906,7 @@ export interface paths {
         put?: never;
         /**
          * 发布一级评论或回复一级评论
-         * @description 仅支持 TikTok；省略 comment_id 时发布一级评论，提供非空白字符串 comment_id 时回复指定的一级评论。其他渠道返回 501 unsupported_by_provider。 不要求帖子属于当前账号；发布或回复无需先查询帖子列表、详情或评论。 接口不预先确认帖子可访问性、评论所属帖子或层级；调用方应提供目标帖子的一级评论 ID。实际是否允许评论或回复由渠道结果决定，不保证任意帖子都可写入。 第三方 post_id、可选 comment_id 和必填 text 放在 JSON body；正文保留实际发送的原文。 comment_id 只有省略字段才表示发布一级评论；显式空串、纯空白、null 或非字符串仍返回 400 invalid_request（10000），不会改为发布一级评论。 TikTok 的 post_id 须为无前导零的正十进制整数字符串；不符合渠道格式时返回 400 provider_invalid_request，comment_id 沿用非空字符串要求。 账号不存在或不属于当前工作空间返回 404 account_not_found（20020）；非法参数返回 400 invalid_request（10000）。 200 data.status=accepted 表示请求已被接受，不表示已展示、送达或一定收到 Webhook；仅可靠取得新评论时附带 comment。 发布一级评论的 comment 不含 parent_comment_id；回复的 comment.parent_comment_id 对应本次请求的 comment_id。 写入后超时、断连或无法确认回执时结果未知，不自动重发；读取未找到评论或回复不能证明此前未创建。 写入前的 provider_not_ready、provider_invalid_request、provider_unavailable 分类保持不变；已确认的业务拒绝保留 provider_invalid_request。 写入后无法确认回执（如超时、断连）返回 502 reply_post_comment_failed（39004），结果可能未知；不自动重试写入。
+         * @description 支持 TikTok、Facebook；省略 comment_id 时发布一级评论，提供非空白字符串 comment_id 时回复指定的一级评论。其他渠道返回 501 unsupported_by_provider。 不要求帖子属于当前账号；发布或回复无需先查询帖子列表、详情或评论。 接口不预先确认帖子可访问性、评论所属帖子或层级；调用方应提供目标帖子的一级评论 ID。实际是否允许评论或回复由渠道结果决定，不保证任意帖子都可写入。 第三方 post_id、可选 comment_id 和必填 text 放在 JSON body；正文保留实际发送的原文。 comment_id 只有省略字段才表示发布一级评论；显式空串、纯空白、null 或非字符串仍返回 400 invalid_request（10000），不会改为发布一级评论。 TikTok 的 post_id 须为无前导零的正十进制整数字符串；不符合渠道格式时返回 400 provider_invalid_request，comment_id 沿用非空字符串要求。 Facebook 的 post_id 支持 1–31 位无前导零的正十进制字符串或 pfbid 后跟 10–200 位字母数字，不接受 URL；comment_id 使用评论列表返回的完整 id（包括 +、/、=），不使用 legacy ID。仅支持文字，最多 16000 个 Unicode 字符；不支持附件。可选 comment.post_id 可为核验后的规范数字 ID。 账号不存在或不属于当前工作空间返回 404 account_not_found（20020）；非法参数返回 400 invalid_request（10000）。 200 data.status=accepted 表示请求已被接受，不表示已展示、送达或一定收到 Webhook；仅可靠取得新评论时附带 comment。 发布一级评论的 comment 不含 parent_comment_id；回复的 comment.parent_comment_id 对应本次请求的 comment_id。 写入后超时、断连或无法确认回执时结果未知，不自动重发；读取未找到评论或回复不能证明此前未创建。 写入前的 provider_not_ready、provider_invalid_request、provider_unavailable 分类保持不变；已确认的业务拒绝保留 provider_invalid_request。 写入后无法确认回执（如超时、断连）返回 502 reply_post_comment_failed（39004），结果可能未知；不自动重试写入。
          */
         post: operations["replyPostComment"];
         delete?: never;
@@ -900,13 +926,33 @@ export interface paths {
         put?: never;
         /**
          * 获取帖子详情
-         * @description 仅支持 TikTok；其他渠道返回 501 unsupported_by_provider。 可直接提交已知 post_id，无需先查询本账号帖子列表。目标是否可访问由渠道结果决定，不保证其他账号的帖子可读取。 JSON body 必填非空字符串 post_id，不接受 null、未知字段或重复键；非法请求返回 400 invalid_request（10000）。 TikTok 的 post_id 须为无前导零的正十进制整数字符串，按原值传递；不符合渠道格式时返回 400 provider_invalid_request。 账号不在当前工作空间返回 404 account_not_found（20020）；可靠确认帖子不存在时返回 404 post_not_found（39000）。 当前账号无法访问目标时返回 403 post_inaccessible（39005），不能据此判断具体是登录、权限还是资源归属原因，也不能视为不存在。 只有可靠取得与请求帖子 ID 一致的资源后才返回标准 Post；上游异常返回失败，不返回部分详情。 现有可选字段仅在可靠取得时提供，不新增帖子媒体或统计计数。 读取失败保留 provider_not_ready、provider_invalid_request、provider_unavailable 分类；其他详情读取失败返回 502 get_post_failed（39006）。
+         * @description 支持 TikTok、Facebook；其他渠道返回 501 unsupported_by_provider。 可直接提交已知 post_id，无需先查询本账号帖子列表。目标是否可访问由渠道结果决定，不保证其他账号的帖子可读取。 JSON body 必填非空字符串 post_id，不接受 null、未知字段或重复键；非法请求返回 400 invalid_request（10000）。 TikTok 的 post_id 须为无前导零的正十进制整数字符串，按原值传递；不符合渠道格式时返回 400 provider_invalid_request。 Facebook 的 post_id 支持无前导零的 1–31 位正十进制字符串，或 pfbid 后跟 10–200 位字母数字；不接受 URL。使用 pfbid 时，响应 id 可为核验后的规范数字 ID。 账号不在当前工作空间返回 404 account_not_found（20020）；TikTok 可靠确认帖子不存在时返回 404 post_not_found（39000）。 TikTok 当前账号无法访问目标时返回 403 post_inaccessible（39005），不能据此判断具体是登录、权限还是资源归属原因，也不能视为不存在。Facebook 读取不到目标或无法核验访问结果时返回读取失败，不据此断言帖子不存在。 只有可靠核验目标资源后才返回标准 Post；上游异常返回失败，不返回部分详情。Facebook 缺失的作者、创建时间等可选字段省略。 现有可选字段仅在可靠取得时提供，不新增帖子媒体或统计计数。 读取失败保留 provider_not_ready、provider_invalid_request、provider_unavailable 分类；其他详情读取失败返回 502 get_post_failed（39006）。
          */
         post: operations["getPost"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/v1/accounts/{account_id}/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * 修改渠道账号本人资料
+         * @description 当前仅支持 WhatsApp 协议号（`whatsapp-protocol`）。账号须在线，修改昵称还须使用主设备会话。 至少提交 `display_name`、`avatar_url` 中的一项；省略的字段保持原值。请求格式或 HTTPS 链接无效时整单拒绝。 修改昵称返回 `sent`，表示请求已发出，业务方可用另一账号确认显示结果。 修改头像返回 `confirmed`，表示渠道已确认写入。客户端显示可能有延迟。 单项提交读取 `data.status`。同时提交时按昵称、头像顺序独立执行，分别读取 `data.display_name` 和 `data.avatar_url`。 账号详情的 `provider_profile` 是独立同步的资料快照。请求超时或结果不明时，先确认渠道侧资料再决定是否重试。
+         */
+        patch: operations["updateAccountProfile"];
         trace?: never;
     };
     "/v1/accounts/{account_id}/runtime/reconnect": {
@@ -957,7 +1003,7 @@ export interface paths {
         put?: never;
         /**
          * 启动账号运行态
-         * @description TikTok 可在 body 中临时传入 Boolean enable_comment 覆盖账号设置；默认沿用 provider_data.enable_comment，缺省 false。 在线 TikTok 账号重复 start 不保证配置更新，配置变化须通过 reconnect 生效。 HTTP 200 表示启动请求已被接受或由当前状态幂等满足，不等同于账号已经连接成功， 也不保证本次实际调用了 Provider。WhatsApp 在真正启动前会先只读探测 Provider； `client_connect=true` 是强在线证据，即使同一响应带有滞后的 QR/Passkey 标签也返回 `running`；`status=init` 且 `client_connect=false` 返回 `starting`，不推断需要授权。 当 Provider 明确返回需要继续授权的状态时，响应会额外包含 `auth_required=true` 和标准化的 `auth_status`；调用方应转入账号授权接口， 不应把 `runtime_status=disconnected` 当作启动接口失败并反复重试。Provider 已进入 QR 流程但二维码仍在异步生成时，`auth_status` 为 `pending`，不会把 Session 写成无二维码内容的 `awaiting_qr_scan`。其他情况下，共享 Session 已处于 `pending`、 `awaiting_qr_scan` 或 Passkey 进行态时，重复调用只返回当前授权提示，不会 再次启动 Provider 或刷新现有授权流程。
+         * @description 启动账号并返回当前连接状态。HTTP 200 表示请求已受理。若返回 auth_required 和 auth_status，继续当前授权步骤。TikTok session 账号沿用已导入凭证，enable_comment 变化通过重新连接生效。
          */
         post: operations["startAccountRuntime"];
         delete?: never;
@@ -1052,7 +1098,7 @@ export interface paths {
         put?: never;
         /**
          * 准备主动通话
-         * @description 仅 is_beta=true 的内测工作区可用；普通工作区返回 403 beta_feature_not_enabled（41002）。呼入暂未开放，内测资格不会自动开启呼入。 为 WhatsApp 账号准备单聊语音或视频呼叫。创建成功仅表示准备完成，不会立即拨号。 to 与发送消息使用相同的 {id,type} 结构；id 填当前账号下的 conversation_id，type 填会话类型。 首期仅支持 WhatsApp 的 user 目标，id 必须是数字用户标识组成的 @lid 或 @s.whatsapp.net 单聊 JID，最长 128 字符；不支持裸手机号或字符串形式的 to。 group、channel 及其他尚未支持通话的渠道返回 501 unsupported_by_provider；WhatsApp user 目标 JID 无效返回 400 provider_invalid_request。 用户在 expires_at 前打开 join_url，允许麦克风并点击 Start call，媒体连接后才开始拨号。 视频通话的摄像头可选；未允许摄像头时仍可收看远端视频和语音通话。 一个账号最多同时保留一通活跃通话；准备期从创建通话起默认 2 分钟，可由服务端调整，实际截止时间以 expires_at 为准，过期后需重新创建。此期限不限制已接通通话的时长。 join_url 是短期一次性访问链接，应原样传递给预期用户，禁止写入日志或公开分享。 接通和结束通过 call.answered、call.ended 事件通知；内测工作区可使用通配订阅或逐项订阅，外呼不会产生 call.incoming。
+         * @description 所有工作区均可准备 WhatsApp 单聊语音或视频外呼。 为 WhatsApp 账号准备单聊语音或视频呼叫。创建成功仅表示准备完成，不会立即拨号。 to 与发送消息使用相同的 {id,type} 结构；id 填当前账号下的 conversation_id，type 填会话类型。 首期仅支持 WhatsApp 的 user 目标，id 必须是数字用户标识组成的 @lid 或 @s.whatsapp.net 单聊 JID，最长 128 字符；不支持裸手机号或字符串形式的 to。 group、channel 及其他尚未支持通话的渠道返回 501 unsupported_by_provider；WhatsApp user 目标 JID 无效返回 400 provider_invalid_request。 用户在 expires_at 前打开 join_url，允许麦克风并点击 Start call，媒体连接后才开始拨号。 视频通话的摄像头可选；未允许摄像头时仍可收看远端视频和语音通话。 一个账号最多同时保留一通活跃通话；准备期从创建通话起默认 2 分钟，可由服务端调整，实际截止时间以 expires_at 为准，过期后需重新创建。此期限不限制已接通通话的时长。 join_url 是短期一次性访问链接，应原样传递给预期用户，禁止写入日志或公开分享。 通过 Webhook 显式订阅 call.answered、call.ended 可接收外呼接通和结束事件；内测工作区也可使用通配订阅。
          */
         post: operations["createCall"];
         delete?: never;
@@ -1072,7 +1118,7 @@ export interface paths {
         put?: never;
         /**
          * 挂断指定通话
-         * @description 仅内测工作区可用，普通工作区返回 403 beta_feature_not_enabled（41002）。挂断当前账号归属的指定通话。存储保留期内重复挂断已结束通话仍返回其终态对象；通话不存在或不属于该账号返回 404 call_not_found。撤销内测资格前应先结束活动通话并等待准备链接过期；资格撤销不会立即使已发链接失效或强制结束通话。
+         * @description 挂断当前账号归属的指定通话。存储保留期内重复挂断已结束通话仍返回其终态对象；通话不存在或不属于该账号返回 404 call_not_found。
          */
         post: operations["hangupCall"];
         delete?: never;
@@ -1090,7 +1136,7 @@ export interface paths {
         };
         /**
          * 查询账号当前活动通话
-         * @description 仅内测工作区可用，普通工作区返回 403 beta_feature_not_enabled（41002）。当前账号没有活动通话时返回 200 且 data 为空对象 {}；这不表示通话服务不可用。有活动通话时仅返回通话 ID、状态、方向和媒体类型，不返回链接或凭证。
+         * @description 当前账号没有活动通话时返回 200 且 data 为空对象 {}；这不表示通话服务不可用。有活动通话时仅返回通话 ID、状态、方向和媒体类型，不返回链接或凭证。
          */
         get: operations["getActiveCall"];
         put?: never;
@@ -1112,7 +1158,7 @@ export interface paths {
         put?: never;
         /**
          * 发送消息
-         * @description `message.type=sticker` 用于发送贴纸，当前仅 WhatsApp user/group 支持，不包含 whatsapp-protocol。 url/file_url/file_key 恰好提供一个非空来源；本期 WhatsApp 只支持 HTTP(S) url/file_url，file_key、非空 mentions 或不支持的目标返回 501 unsupported_by_provider。 API 按原字节提交 WebP，不设置静态性、像素尺寸或渠道业务大小限制；静态、动画及具体素材兼容性由渠道判定。 本接口仅检查基本 WebP 容器完整性，不解码或转码。下载与暂存的硬资源上限为 10 MiB（10485760 字节），下载最多 15 秒、3 次跳转。 该上限是本接口的资源边界，不代表渠道接受该大小以内的所有素材。accepted 仅表示受理，不保证送达、素材可解码或动画播放效果。 sticker 不允许 text/caption/contacts/poll/link_preview 等其他内容字段，即使为 null 或空值也返回 400 invalid_request。 sticker 的 provider_data 只能省略或为空对象；非对象为 400 invalid_request，非空对象为 400 provider_invalid_request。 支持既有 reply_to.reply_token；无效或无法解封的 token 返回 400 invalid_reply_token。 基本 WebP 容器不完整、不可接受的素材来源地址或超过硬资源上限时，发送前返回 400 provider_invalid_request、numeric_code=36007，表示贴纸尚未发送。 message 提供具体素材校验原因，原因缺失时为 Invalid sticker media；调用方按数字码判断，修正素材或来源地址后再发送。 非空 provider_data、公共结构错误和实际渠道参数拒绝沿用各自分类，实际渠道参数拒绝仍为 400 provider_invalid_request、numeric_code=30001。 贴纸实际发送失败保留既有 HTTP、code、numeric_code 和专属分类提示，提供可用的具体失败原因；上游未提供时沿用默认提示。其他消息类型保持既有行为。 素材获取的 HTTP 故障、超时、存储或其他准备失败返回 500 send_message_failed、numeric_code=36001，message 提供具体准备失败原因，缺失时沿用默认提示；不使用 36007。 sticker 超时或结果不明时不会自动重发；request_id/client_request_id 仅用于追踪，不提供发送幂等保证。 `message.type=poll` 用于创建投票；当前仅 WhatsApp 的 user/group 目标支持，不包含 `whatsapp-protocol`。 投票必须提供非空白题目、至少两个非空白标题的选项及整数 max_selections（1 到选项数）；原文保持不变。 本项目 WhatsApp 发送策略限制题目最多 255 个 Unicode 字符、选项最多 12 个、每项标题最多 100 个 Unicode 字符，并拒绝完全相同的原文标题；这些不是其他渠道的公共限制或平台硬性限制声明。 WhatsApp 投票不支持 reply_to 或非空 mentions；不支持的渠道、目标或组合返回 HTTP 501 unsupported_by_provider。 投票公共结构、null、未知字段或混合载荷错误返回 HTTP 400 invalid_request；违反 WhatsApp 字段策略或提供 provider_data.context_info/extra 返回 HTTP 400 provider_invalid_request。 创建成功沿用发送响应；引用上下文完整时可选返回 data.reply_token，普通文字消息可通过 reply_to.reply_token 引用该投票，无需等待创建回调。 缺少可引用上下文时省略 token，accepted 状态不因此改变；不能用 message_id 或 provider_ref 代替 token。新投票自身仍不支持 reply_to，不提供投票统计或代替账号投票。 超时或响应不完整时发送结果可能未知，先核对实际消息与回调再决定重试。 `message.type=link_preview` 用于发送自定义链接预览；当前仅 WhatsApp 的 user/group 目标支持，不包含 `whatsapp-protocol`。 公共结构要求非空正文和 HTTP(S) 目标链接；WhatsApp 还要求非空标题、图片 URL，以及目标链接原文出现在正文中。 本项目 WhatsApp 发送策略限制标题最多 255 个 Unicode 字符、摘要最多 1024 个 Unicode 字符；这不是其他渠道的公共限制或平台硬性限制声明。 WhatsApp 链接预览不支持 `reply_to` 或非空 `mentions`，不支持的渠道、目标或组合返回 HTTP 501 `unsupported_by_provider`。 公共字段格式错误返回 HTTP 400 `invalid_request`；违反上述 WhatsApp 字段策略或使用覆盖卡片数据的渠道扩展返回 HTTP 400 `provider_invalid_request`。 本接口不抓取目标网页生成预览，调用方提供卡片内容。HTTP 200 / accepted 不表示已送达，也不保证一定收到自同步回调。 WhatsApp 消息发送被平台明确限制时，返回 HTTP 502、`code=provider_unavailable` 和 `numeric_code=30019`。 调用方应按该数字码停止对此类失败的自动重试，确认平台限制解除后再发送。 `whatsapp` 群消息发送被明确拒绝为需要管理员权限时，返回 HTTP 502、`code=provider_unavailable` 和 `numeric_code=34012`，`message` 为 `Group administrator privileges are required to send messages to this group`。 调用方应停止自动重试，核实群发言权限和当前账号角色，由群管理员调整权限后再发送。 此错误不表示该群一定是社群公告群，也不确认群设置或账号角色的具体状态；不适用于 `whatsapp-protocol`。 Device API 在 `whatsapp` 发送操作中识别到账号受限时，返回 HTTP 502、`code=provider_unavailable` 和 `numeric_code=20102`，与该渠道账号受限 Webhook 的数字码一致。调用方应停止该账号的自动发送和重试， 引导用户在官方 WhatsApp 客户端检查并处理限制，恢复正常后再按需重新授权。 此分类不会自动修改账号状态或产生额外回调，不能仅因运行状态为 `running` 恢复发送。 Device API 识别到 `whatsapp-protocol` 账号当前登录受限时，返回 HTTP 502、`code=provider_unavailable` 和 `numeric_code=30020`。调用方必须停止自动重试，引导用户前往官方 WhatsApp 客户端检查， 处理完成并重新授权后再恢复发送。上述错误都不表示永久封号，也不能据此认定账号已确认封禁或存在固定恢复期限； 其他发送失败沿用原有错误分类。 Device API 识别到 WhatsApp 账号连接未建立时，返回 HTTP 502、`code=provider_unavailable` 和 `numeric_code=30021`，`message` 保留原始连接错误；此错误不表示已登出或授权失效。 调用方应暂停发送，调用 `POST /v1/accounts/{account_id}/runtime/refresh`，按最新状态恢复连接， 确认 `runtime_status=running` 后再发送。失败请求不会自动重发或重连。 `numeric_code=30010` 的 `message` 在有原因时为 `Provider operation failed: <原始错误原因>`， 没有原因时为 `Provider operation failed`；调用方应按数字码判断，不依赖可变化的文案。
+         * @description X（`twitter`）发送文本、图片和视频时，`to.id` 支持含冒号的会话 ID 或不含冒号的单个用户 ID。 用户 ID 可取自联系人详情的 `provider_user_id`。用户 ID 不接受逗号分隔的列表。 `message.type=sticker` 用于发送贴纸，当前仅 WhatsApp user/group 支持，不包含 whatsapp-protocol。 url/file_url/file_key 恰好提供一个非空来源；本期 WhatsApp 只支持 HTTP(S) url/file_url，file_key、非空 mentions 或不支持的目标返回 501 unsupported_by_provider。 API 按原字节提交 WebP，不设置静态性、像素尺寸或渠道业务大小限制；静态、动画及具体素材兼容性由渠道判定。 本接口仅检查基本 WebP 容器完整性，不解码或转码。下载与暂存的硬资源上限为 10 MiB（10485760 字节），下载最多 15 秒、3 次跳转。 该上限是本接口的资源边界，不代表渠道接受该大小以内的所有素材。accepted 仅表示受理，不保证送达、素材可解码或动画播放效果。 sticker 不允许 text/caption/contacts/poll/link_preview 等其他内容字段，即使为 null 或空值也返回 400 invalid_request。 sticker 的 provider_data 只能省略或为空对象；非对象为 400 invalid_request，非空对象为 400 provider_invalid_request。 支持既有 reply_to.reply_token；无效或无法解封的 token 返回 400 invalid_reply_token。 基本 WebP 容器不完整、不可接受的素材来源地址或超过硬资源上限时，发送前返回 400 provider_invalid_request、numeric_code=36007，表示贴纸尚未发送。 message 提供具体素材校验原因，原因缺失时为 Invalid sticker media；调用方按数字码判断，修正素材或来源地址后再发送。 非空 provider_data、公共结构错误和实际渠道参数拒绝沿用各自分类，实际渠道参数拒绝仍为 400 provider_invalid_request、numeric_code=30001。 贴纸实际发送失败保留既有 HTTP、code、numeric_code 和专属分类提示，提供可用的具体失败原因；上游未提供时沿用默认提示。其他消息类型保持既有行为。 素材获取的 HTTP 故障、超时、存储或其他准备失败返回 500 send_message_failed、numeric_code=36001，message 提供具体准备失败原因，缺失时沿用默认提示；不使用 36007。 sticker 超时或结果不明时不会自动重发；request_id/client_request_id 仅用于追踪，不提供发送幂等保证。 `message.type=poll` 用于创建投票；当前仅 WhatsApp 的 user/group 目标支持，不包含 `whatsapp-protocol`。 投票必须提供非空白题目、至少两个非空白标题的选项及整数 max_selections（1 到选项数）；原文保持不变。 本项目 WhatsApp 发送策略限制题目最多 255 个 Unicode 字符、选项最多 12 个、每项标题最多 100 个 Unicode 字符，并拒绝完全相同的原文标题；这些不是其他渠道的公共限制或平台硬性限制声明。 WhatsApp 投票不支持 reply_to 或非空 mentions；不支持的渠道、目标或组合返回 HTTP 501 unsupported_by_provider。 投票公共结构、null、未知字段或混合载荷错误返回 HTTP 400 invalid_request；违反 WhatsApp 字段策略或提供 provider_data.context_info/extra 返回 HTTP 400 provider_invalid_request。 创建成功沿用发送响应；引用上下文完整时可选返回 data.reply_token，普通文字消息可通过 reply_to.reply_token 引用该投票，无需等待创建回调。 缺少可引用上下文时省略 token，accepted 状态不因此改变；不能用 message_id 或 provider_ref 代替 token。新投票自身仍不支持 reply_to，不提供投票统计或代替账号投票。 超时或响应不完整时发送结果可能未知，先核对实际消息与回调再决定重试。 `message.type=link_preview` 用于发送自定义链接预览；当前仅 WhatsApp 的 user/group 目标支持，不包含 `whatsapp-protocol`。 公共结构要求非空正文和 HTTP(S) 目标链接；WhatsApp 还要求非空标题、图片 URL，以及目标链接原文出现在正文中。 本项目 WhatsApp 发送策略限制标题最多 255 个 Unicode 字符、摘要最多 1024 个 Unicode 字符；这不是其他渠道的公共限制或平台硬性限制声明。 WhatsApp 链接预览不支持 `reply_to` 或非空 `mentions`，不支持的渠道、目标或组合返回 HTTP 501 `unsupported_by_provider`。 公共字段格式错误返回 HTTP 400 `invalid_request`；违反上述 WhatsApp 字段策略或使用覆盖卡片数据的渠道扩展返回 HTTP 400 `provider_invalid_request`。 本接口不抓取目标网页生成预览，调用方提供卡片内容。HTTP 200 / accepted 不表示已送达，也不保证一定收到自同步回调。 `message.type=group_invite` 用于发送 WhatsApp 群邀请卡片。仅支持具备该能力的 `whatsapp` 账号和 user/group 目标。 `to` 指定卡片接收方，`message.group_invite.group_id` 指定受邀加入的群。发送账号须有权获取该群的邀请链接。 `preview_size` 省略时为 `small`，也可传 `large`。预览图由渠道准备，实际样式以接收端显示为准。 无效载荷返回 400 `invalid_request`。无效的接收方 JID 或非空 `provider_data` 返回 400 `provider_invalid_request`。 不支持的账号、目标、`reply_to` 或非空 `mentions` 返回 501 `unsupported_by_provider`。 群邀请发送受理后返回消息 ID，发送响应省略 `reply_token`。结果未知时先核对消息与回执再决定是否重发。 收到实时或历史回调时，按既有 `link_preview` 结构读取邀请链接和标题。 Facebook 公共主页私信仅支持向可回复会话发送文本。使用同一公共主页账号及会话列表返回的 conversation_id 作为 to.id，to.type 为 user。 Facebook 个人 E2EE 发送被明确拒绝时，返回 HTTP 400、`code=provider_invalid_request` 和 `numeric_code=30001`，调用方无需自动重试。 WhatsApp 消息发送被平台明确限制时，返回 HTTP 502、`code=provider_unavailable` 和 `numeric_code=30019`。 调用方应按该数字码停止对此类失败的自动重试，确认平台限制解除后再发送。 `whatsapp` 群消息发送被明确拒绝为需要管理员权限时，返回 HTTP 502、`code=provider_unavailable` 和 `numeric_code=34012`，`message` 为 `Group administrator privileges are required to send messages to this group`。 调用方应停止自动重试，核实群发言权限和当前账号角色，由群管理员调整权限后再发送。 此错误不表示该群一定是社群公告群，也不确认群设置或账号角色的具体状态；不适用于 `whatsapp-protocol`。 Device API 在 `whatsapp` 发送操作中识别到账号受限时，返回 HTTP 502、`code=provider_unavailable` 和 `numeric_code=20102`，与该渠道账号受限 Webhook 的数字码一致。调用方应停止该账号的自动发送和重试， 引导用户在官方 WhatsApp 客户端检查并处理限制，恢复正常后再按需重新授权。 此分类不会自动修改账号状态或产生额外回调，不能仅因运行状态为 `running` 恢复发送。 Device API 识别到 `whatsapp-protocol` 账号当前登录受限时，返回 HTTP 502、`code=provider_unavailable` 和 `numeric_code=30020`。调用方必须停止自动重试，引导用户前往官方 WhatsApp 客户端检查， 处理完成并重新授权后再恢复发送。上述错误都不表示永久封号，也不能据此认定账号已确认封禁或存在固定恢复期限； 其他发送失败沿用原有错误分类。 Device API 识别到 WhatsApp 账号连接未建立时，返回 HTTP 502、`code=provider_unavailable` 和 `numeric_code=30021`，`message` 保留原始连接错误；此错误不表示已登出或授权失效。 调用方应暂停发送，调用 `POST /v1/accounts/{account_id}/runtime/refresh`，按最新状态恢复连接， 确认 `runtime_status=running` 后再发送。失败请求不会自动重发或重连。 `numeric_code=30010` 的 `message` 在有原因时为 `Provider operation failed: <原始错误原因>`， 没有原因时为 `Provider operation failed`；调用方应按数字码判断，不依赖可变化的文案。
          */
         post: operations["sendMessage"];
         delete?: never;
@@ -1372,7 +1418,7 @@ export interface webhooks {
         put?: never;
         /**
          * 通话已接听事件
-         * @description 仅向具备内测资格且订阅匹配的工作区投递；内测工作区的 `*`、空数组或省略订阅均包含通话事件，具体事件列表则按列表匹配。投递及重试时重新核验资格。呼入或外呼的语音/视频通话已接通，data.call.state 为 active；不携带 join_url。呼入暂未开放；message.* 通话记录不受此门禁影响。
+         * @description WhatsApp 通话已接通，data.call.state 为 active。普通工作区显式订阅 call.answered 后可接收外呼事件；内测工作区也可使用通配、空数组或省略订阅。呼入暂未开放。
          */
         post: operations["receiveCallAnsweredWebhook"];
         delete?: never;
@@ -1392,7 +1438,7 @@ export interface webhooks {
         put?: never;
         /**
          * 通话已结束事件
-         * @description 仅向具备内测资格且订阅匹配的工作区投递；内测工作区的 `*`、空数组或省略订阅均包含通话事件，具体事件列表则按列表匹配。投递及重试时重新核验资格。呼入或外呼的语音/视频通话已结束，data.call.state 为 ended；原因保持在 data.reason，不携带 join_url。呼入暂未开放；message.* 通话记录不受此门禁影响。
+         * @description WhatsApp 通话已结束，data.call.state 为 ended，原因见 data.reason。普通工作区显式订阅 call.ended 后可接收外呼事件；内测工作区也可使用通配、空数组或省略订阅。呼入暂未开放。
          */
         post: operations["receiveCallEndedWebhook"];
         delete?: never;
@@ -1471,8 +1517,8 @@ export interface webhooks {
         get?: never;
         put?: never;
         /**
-         * 联系人通讯录名称更新事件
-         * @description 适用于 `provider=whatsapp`，不包含 `whatsapp-protocol`。 可精确订阅 `contact.updated`；省略订阅、空数组或 `*` 也会接收该新增事件。 仅修改 `data.contact.address_book` 中出现的保存名字段；空字符串表示清空，缺省保持原值，null 非法，不覆盖对方昵称或账号本人资料。 `changed_fields` 与实际提供的名称字段精确对应，不证明服务端已比对旧值。 `contact.id` 可关联联系人列表中同 ID 的资源，不能据此推算会话；可靠 `conversation_id` 缺失时仍可更新通讯录记录。WhatsApp 详情查询使用已确认的 conversation_id（LID），不能直接使用 PN 资源 ID。 WhatsApp 详情在已有 LID 与 PN 映射时可能返回不同的 PN 资源 ID；成功回查也不保证详情 id 与事件 contact.id 相同。保留原事件资源键，不用详情返回的 id 自动替换它或合并不同 PN/LID 记录。 `full_sync` 只表示收到的同步快照，不承诺完整通讯录、每次同步必有事件或同步完成通知。 按事件 ID 幂等；以可靠 changed_at 防止旧快照覆盖新名称。未知或同时间冲突不按接收顺序认定最新名称，occurred_at 不能代替 changed_at。
+         * 联系人保存名、昵称、头像或备注更新事件
+         * @description 适用于 `provider=whatsapp`，不包含 `whatsapp-protocol`。 可精确订阅 `contact.updated`；省略订阅、空数组或 `*` 也会接收该新增事件。 按 `event.source` 分别更新 `data.contact.address_book` 保存名、`push_name` 对方昵称、`avatar_url` 头像或 `note` 备注，不修改账号本人资料。 `source=note` 表示 WhatsApp Business 联系人备注发生变更；新增和修改均提供完整文本，清空提供空字符串。此来源的 changed_at 与 occurred_at 均为该次变更时间。 `changed_fields` 与实际提供的补丁字段精确对应；空字符串表示明确清空，缺省保持原值，null 非法，不证明服务端已比对旧值。 `push_name` 为收到的昵称快照；`avatar_change` 的头像为处理时取回的当前快照，下载 URL 可能包含有期限的签名，应及时下载。原生渠道未提供变更时不保证产生通知。 `contact.id` 可关联联系人列表中同 ID 的资源，不能据此推算会话；可靠 `conversation_id` 缺失时仍可更新通讯录记录。WhatsApp 详情查询使用已确认的 conversation_id（LID），不能直接使用 PN 资源 ID。 WhatsApp 详情在已有 LID 与 PN 映射时可能返回不同的 PN 资源 ID；成功回查也不保证详情 id 与事件 contact.id 相同。保留原事件资源键，不用详情返回的 id 自动替换它或合并不同 PN/LID 记录。 `full_sync` 只表示收到的同步快照，不承诺完整通讯录、每次同步必有事件或同步完成通知。 按事件 ID 幂等；以可靠 changed_at 防止旧快照覆盖新名称。未知或同时间冲突不按接收顺序认定最新名称，occurred_at 不能代替 changed_at。
          */
         post: operations["receiveContactUpdatedWebhook"];
         delete?: never;
@@ -1512,7 +1558,7 @@ export interface webhooks {
         put?: never;
         /**
          * 按需补拉的会话历史消息
-         * @description provider=whatsapp 的私聊历史补拉复用 conversation.history；按需批次携带 data.history.source=on_demand，自动历史同步不要求该字段。 data.messages[] 是扁平消息数组，能够确定会话的空批次可返回 messages=[]；无法确定会话时不会补造会话或消息。 自动历史同步与按需补拉使用相同的历史保留与媒体获取规则：默认每批每会话最多保留最近 100 条消息，并按已保留的最近 100 条消息（文本消息也计数），对当前支持的普通附件、商品图片和交互头部媒体尝试获取资源。历史保留数量和媒体获取范围可由服务配置独立调整；不设历史条数上限时仍只处理实际收到的批次，不主动补齐全部历史；不设额外媒体窗口时，对本批已保留消息中的所有受支持媒体尝试获取。不保证收到 100 条消息或每条媒体都获得可访问的 URL。请求 limit 仍为 1～50，省略时为 50，不控制媒体窗口。 普通附件和交互头部附件获取成功且提供有效 URL 时 expired=false，获取失败或超出所配置的媒体窗口时为 true；媒体恢复后应同时合并本次 url 和 expired=false，覆盖旧 true，缺失字段不清空旧状态。商品图片仍按实际提供的 product.image_url 保存，URL 不保证永久有效。 按 provider + account_id + data.conversation.id + data.messages[].id 逐条合并消息；顶层 id 用于识别重复批次，不能替代逐消息处理，也不能仅因批次 ID 相同而丢弃整批消息。不将回调顺序视为请求顺序。 只有具有原生消息 ID 且 id、sent_at、direction 完整的内容消息才可构造下一次 before；type=call 的合成通话记录不可用，缺失字段时不使用 occurred_at、当前时间或默认方向替代。 不提供 request_id 关联、下一页游标、分片进度或完成状态。空批次、消息不足 limit 或等待超时均不表示历史已到底。 按需补拉不触发 account.history.synced，不应将其当作账号初始化完成信号。
+         * @description TikTok 私聊按页返回历史，data.history.has_more 为 true 时将 data.history.next_cursor 原样传入同一会话的 before.cursor。 已开放 TikTok 作品分享回调的环境中，data.messages[] 可包含 type=shared_post 的消息，卡片字段与实时回调一致。 WhatsApp 的私聊历史补拉复用 conversation.history；按需批次携带 data.history.source=on_demand，自动历史同步不要求该字段。 data.messages[] 是扁平消息数组，能够确定会话的空批次可返回 messages=[]；无法确定会话时不会补造会话或消息。 WhatsApp 自动历史同步与按需补拉使用相同的历史保留与媒体获取规则：默认每批每会话最多保留最近 100 条消息，并按已保留的最近 100 条消息（文本消息也计数），对当前支持的普通附件、商品图片和交互头部媒体尝试获取资源。历史保留数量和媒体获取范围可由服务配置独立调整；不设历史条数上限时仍只处理实际收到的批次，不主动补齐全部历史；不设额外媒体窗口时，对本批已保留消息中的所有受支持媒体尝试获取。不保证收到 100 条消息或每条媒体都获得可访问的 URL。请求 limit 仍为 1～50，省略时为 50，不控制媒体窗口。 普通附件和交互头部附件获取成功且提供有效 URL 时 expired=false，获取失败或超出所配置的媒体窗口时为 true；媒体恢复后应同时合并本次 url 和 expired=false，覆盖旧 true，缺失字段不清空旧状态。商品图片仍按实际提供的 product.image_url 保存，URL 不保证永久有效。 按 provider + account_id + data.conversation.id + data.messages[].id 逐条合并消息；顶层 id 用于识别重复批次，不能替代逐消息处理，也不能仅因批次 ID 相同而丢弃整批消息。不将回调顺序视为请求顺序。 WhatsApp 只有具有原生消息 ID 且 id、sent_at、direction 完整的内容消息才可构造下一次 before；type=call 的合成通话记录不可用，缺失字段时不使用 occurred_at、当前时间或默认方向替代。 WhatsApp 不提供 request_id 关联、下一页游标、分片进度或完成状态。空批次、消息不足 limit 或等待超时均不表示历史已到底。 按需补拉不触发 account.history.synced，不应将其当作账号初始化完成信号。
          */
         post: operations["receiveConversationHistoryWebhook"];
         delete?: never;
@@ -1941,6 +1987,26 @@ export interface webhooks {
         patch?: never;
         trace?: never;
     };
+    messagePaymentReceived: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * WhatsApp PIX 支付卡接收事件
+         * @description 复用 message.received；text 可直接展示，payment 提供原始支付字段。收到卡片不表示付款成功。
+         */
+        post: operations["receiveMessagePaymentReceivedWebhook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     messagePinUpdated: {
         parameters: {
             query?: never;
@@ -2101,6 +2167,66 @@ export interface webhooks {
         patch?: never;
         trace?: never;
     };
+    quotedMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 带引用快照的消息与历史事件
+         * @description 新增可选 quoted_message，适用于 provider=whatsapp；字段待部署后提供，其他渠道暂不承诺生成。 复用 message.received、message.updated 与 conversation.history，无需新增订阅事件。 引用快照仅附属于当前消息，不新增消息、未读或通知；缺失不清空已有内容。 当前支持文字、图片和视频引用；实时尝试取回原媒体，失败仅保留已有文案和类型，本次不单独提供缩略图兜底。 kind=status 表示动态；未知种类省略，不依赖原生会话 ID 猜测。 quoted_message.id 必须等于 reply_to_message_id。缺少原会话或作者时不使用当前会话、发送者代填。 历史消息可保留引用快照，暂不额外取回其媒体；不承诺恢复完整动态或此前未收到的引用内容。
+         */
+        post: operations["receiveQuotedMessageWebhook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    tiktokSharedPostReceived: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * TikTok 私信收到作品分享卡片
+         * @description 沿用 message.received 订阅。在已开放作品分享回调的环境中，通过 data.message.shared_post 展示封面和原作品页入口。
+         */
+        post: operations["receiveTikTokSharedPostWebhook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    whatsappGroupMentionAll: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * WhatsApp 群消息全员提及
+         * @description 适用于 WhatsApp 实时群文本和带链接预览的群文本。请确认接入环境已开放该字段。 沿用 `message.received` 和 `message.updated` 订阅。 新消息和发送回显仅在有全员提及时提供 `data.message.mention_all: true`。普通正文中的 `@all` 按原文展示。 完整文本编辑提供当前状态。按 `data.message.id` 更新原消息，`false` 清除已保存的全员状态，字段缺省时保留旧值。 `data.message.mentions[]` 表示指定成员，可与全员标记同时出现。发送回显可按 `data.message.direction=outbound` 识别。 媒体消息、历史同步和仅更新状态的事件省略此字段。
+         */
+        post: operations["receiveWhatsAppGroupMentionAllWebhook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export interface components {
     schemas: {
@@ -2115,7 +2241,7 @@ export interface components {
          *     }
          */
         Account: {
-            /** @description 授权模式，例如 qrcode、code、session。 */
+            /** @description 授权模式，例如 qrcode、code、session；TikTok 支持 qrcode 和 session，不支持两种模式原地切换。 */
             auth_mode?: string;
             billing?: components["schemas"]["AccountBilling"];
             capabilities?: string[];
@@ -2124,7 +2250,7 @@ export interface components {
             metadata?: components["schemas"]["FreeFormObject"];
             name: string;
             provider: components["schemas"]["ProviderName"];
-            /** @description 渠道侧账号公开标识。 */
+            /** @description 渠道侧账号公开标识。Facebook 个人账号使用个人 UID，公共主页使用各自的主页 ID。 */
             provider_account_ref?: string;
             provider_profile?: components["schemas"]["ProviderProfile"];
             /** @description 客户显式配置的代理；不返回平台默认出口凭据。 */
@@ -2149,7 +2275,7 @@ export interface components {
             /** @enum {string} */
             state: "ACTIVE" | "DELETING" | "DELETED" | "COMPENSATED" | "REVIEW";
         };
-        /** @description 创建账号请求。`whatsapp-protocol` 凭证只能提交到 `/v1/accounts/{account_id}/auth/session` 的嵌套 `whatsapp-protocol` 对象；不能通过 provider_data 提交。`whatsapp-protocol` 账号不能在该 provider 与其他 provider 之间切换。 */
+        /** @description 创建账号请求。TikTok 支持 qrcode/session；session 需对应地区有可用容量， 不支持两种模式原地切换。Cookie 登录凭证通过会话导入接口提交。 `whatsapp-protocol` 凭证只能提交到 `/v1/accounts/{account_id}/auth/session` 的嵌套 `whatsapp-protocol` 对象；不能通过 provider_data 提交。`whatsapp-protocol` 账号不能在该 provider 与其他 provider 之间切换。 */
         AccountCreateRequest: {
             /** @enum {string} */
             auth_mode: "qrcode" | "code" | "session";
@@ -2182,6 +2308,15 @@ export interface components {
             /** @enum {string} */
             state: "QUOTED" | "CONSUMED" | "EXPIRED" | "PENDING" | "PROCESSING" | "SUCCEEDED" | "FAILED" | "REVIEW";
         };
+        AccountProfileFieldResults: {
+            avatar_url: components["schemas"]["AccountProfileFieldStatus"];
+            display_name: components["schemas"]["AccountProfileFieldStatus"];
+        };
+        /**
+         * @description sent 已发送，confirmed 已确认，rejected 渠道拒绝参数，not_ready 账号或会话未就绪，unsupported 渠道不支持该字段，unknown 写入结果未知，not_attempted 尚未发送。
+         * @enum {string}
+         */
+        AccountProfileFieldStatus: "sent" | "confirmed" | "rejected" | "not_ready" | "unsupported" | "unknown" | "not_attempted";
         AccountProfileUpdatedWebhookEvent: {
             /** @description device-api 签发的账号 public_id。 */
             account_id: string;
@@ -2221,10 +2356,28 @@ export interface components {
             /** @enum {string} */
             type: "account.profile.updated";
         };
+        AccountProfileUpdateRequest: {
+            /**
+             * Format: uri
+             * @description 渠道可直接下载的 HTTPS 图片 URL，支持业务方自有域名和签名参数。WhatsApp 协议号支持 JPEG 和 PNG，原文件和转换后的 JPEG 均限 5 MiB。
+             */
+            avatar_url?: string;
+            /** @description 渠道昵称。WhatsApp 协议号去除首尾空白后须为 1 至 25 个 Unicode 字符。 */
+            display_name?: string;
+        };
+        AccountProfileUpdateResult: {
+            /** @enum {string} */
+            status: "sent" | "confirmed";
+        } | {
+            /** @enum {string} */
+            avatar_url: "sent" | "confirmed";
+            /** @enum {string} */
+            display_name: "sent" | "confirmed";
+        };
         AccountSession: {
             account_id: string;
             auth_fields?: components["schemas"]["AuthField"][];
-            /** @description 当前授权步骤所需的渠道载荷。Passkey 流程可能返回 `type=passkey` 和 `public_key`，或返回 `type=passkey_confirmation` 及确认提示字段。 */
+            /** @description 当前授权步骤所需的渠道载荷。Passkey 流程可能返回 `type=passkey` 和 `public_key`，或返回 `type=passkey_confirmation` 及确认提示字段。 TikTok session 在需要交互时可能返回二维码或验证码提示；HTTP 200 不代表授权成功。 */
             auth_payload?: components["schemas"]["FreeFormObject"];
             /** Format: date-time */
             expires_at?: string;
@@ -2323,7 +2476,7 @@ export interface components {
             required: boolean;
             type: string;
         };
-        /** @description 仅内测工作区订阅匹配时投递，`*`、空数组或省略订阅均可匹配，具体事件列表须包含 call.answered；每次投递及重试重新核验资格，与 message.* 通话记录独立。呼入暂未开放。 */
+        /** @description 普通工作区须显式订阅 call.answered 才能接收 WhatsApp 外呼事件；内测工作区也可使用通配、空数组或省略订阅。每次投递及重试重新核验资格及订阅。呼入暂未开放。 */
         CallAnsweredWebhookEvent: {
             account_id: string;
             data: {
@@ -2338,7 +2491,7 @@ export interface components {
             /** @enum {string} */
             type: "call.answered";
         };
-        /** @description 仅内测工作区订阅匹配时投递，`*`、空数组或省略订阅均可匹配，具体事件列表须包含 call.ended；每次投递及重试重新核验资格，与 message.* 通话记录独立。呼入暂未开放。外呼在尚无对端标识时结束，省略 data.sender；来电结束仍必须提供 sender，提供时必须包含真实 id。 */
+        /** @description 普通工作区须显式订阅 call.ended 才能接收 WhatsApp 外呼事件；内测工作区也可使用通配、空数组或省略订阅。每次投递及重试重新核验资格及订阅。呼入暂未开放。外呼在尚无对端标识时结束，省略 data.sender；来电结束仍必须提供 sender，提供时必须包含真实 id。 */
         CallEndedWebhookEvent: {
             account_id: string;
             data: {
@@ -2619,7 +2772,7 @@ export interface components {
             /** @description Provider 仅返回部分号码时的遮蔽手机号。 */
             redacted_phone?: string;
             /**
-             * @description WhatsApp 联系人的用户名（provider=whatsapp），与个人名称 push_name 独立。列表和详情仅在已获取到非空用户名时返回；缺失表示当前未知，不代表对方未设置，也不应据此清空已保存的用户名。
+             * @description WhatsApp 或 TikTok 联系人的用户名。WhatsApp 列表和详情、TikTok 详情仅在取得非空用户名时返回。用户名独立于昵称，缺失时应保留已保存的用户名。
              * @example alice_handle
              */
             username?: string;
@@ -2664,24 +2817,76 @@ export interface components {
         ContactUpdateChange: {
             /**
              * Format: date-time
-             * @description 可靠的名称变更时间，以 RFC3339 UTC 表示并保留精度；未知时省略，不用 occurred_at 补齐。
+             * @description 可靠的原生变更信号时间，以 RFC3339 UTC 表示并保留精度；未知时省略，不用 occurred_at 补齐。头像 URL 是处理时的当前快照，不保证还原该时刻的历史图片。
              */
             changed_at?: string;
-            /** @description 与本次 address_book 中出现的字段精确对应，顺序无含义；表示提供的更新字段，不证明服务端已比较旧值。 */
-            changed_fields: ("address_book.full_name" | "address_book.first_name")[];
+            /** @description 与本次 contact 补丁字段精确对应，顺序无含义；保存名来源只包含 address_book 字段，昵称、头像和备注来源分别仅包含 push_name、avatar_url 或 note。 */
+            changed_fields: ("address_book.full_name" | "address_book.first_name" | "push_name" | "avatar_url" | "note")[];
             /** @enum {string} */
             kind: "contact_updated";
             /**
-             * @description address_book 表示通讯录更新；full_sync 表示收到的同步快照，不表示刚刚手动改名，也不保证完整通讯录或同步完成通知。
+             * @description address_book 为通讯录保存名更新；full_sync 为收到的保存名同步快照，不保证完整同步；push_name 为对方昵称；avatar_change 为联系人头像；note 为联系人备注。
              * @enum {string}
              */
-            source: "address_book" | "full_sync";
+            source: "address_book" | "full_sync" | "push_name" | "avatar_change" | "note";
         };
-        ContactUpdatedData: {
+        ContactUpdatedData: ({
             account?: components["schemas"]["ConversationStateAccount"];
             contact: components["schemas"]["ContactUpdateReference"];
             event: components["schemas"]["ContactUpdateChange"];
-        } & (unknown & unknown);
+        } & (unknown & unknown)) & ({
+            contact?: {
+                avatar_url?: never;
+                note?: never;
+                push_name?: never;
+            };
+            event?: {
+                /** @enum {unknown} */
+                source?: "address_book" | "full_sync";
+            };
+        } | {
+            contact?: {
+                address_book?: never;
+                avatar_url?: never;
+                note?: never;
+            };
+            event?: {
+                /** @constant */
+                changed_fields?: [
+                    "push_name"
+                ];
+                /** @constant */
+                source?: "push_name";
+            };
+        } | {
+            contact?: {
+                address_book?: never;
+                note?: never;
+                push_name?: never;
+            };
+            event?: {
+                /** @constant */
+                changed_fields?: [
+                    "avatar_url"
+                ];
+                /** @constant */
+                source?: "avatar_change";
+            };
+        } | {
+            contact?: {
+                address_book?: never;
+                avatar_url?: never;
+                push_name?: never;
+            };
+            event?: {
+                /** @constant */
+                changed_fields?: [
+                    "note"
+                ];
+                /** @constant */
+                source?: "note";
+            };
+        });
         ContactUpdatedWebhookEvent: {
             account_id: string;
             data: components["schemas"]["ContactUpdatedData"];
@@ -2699,11 +2904,17 @@ export interface components {
             [key: string]: unknown;
         };
         ContactUpdateReference: {
-            address_book: components["schemas"]["ContactAddressBook"];
+            address_book?: components["schemas"]["ContactAddressBook"];
+            /** @description 当前联系人头像下载 URL；空字符串表示头像移除信号与重复空快照确认后的清空。非空 URL 可能带有有效期，应及时下载。 */
+            avatar_url?: string | "" | unknown;
             /** @description 已可靠关联的会话 ID，未知时省略。WhatsApp 的详情查询使用此处已确认的 LID；不能从 contact.id 推算。 */
             conversation_id?: string;
             /** @description 对应渠道及账号范围内的联系人不透明资源 ID，可关联联系人列表中同 ID 的资源；不保证可直接用于会话或详情查询。WhatsApp 详情可能返回映射后的不同 PN 资源 ID，不能据此自动替换事件资源键或合并不同 PN/LID 记录。 */
             id: string;
+            /** @description 本次变更后的完整联系人备注，空字符串表示清空。 */
+            note?: string;
+            /** @description 本次提供的对方昵称；空字符串表示清空，不覆盖通讯录保存名。 */
+            push_name?: string;
         };
         Conversation: {
             avatar_url: string;
@@ -2721,6 +2932,8 @@ export interface components {
             } & {
                 [key: string]: unknown;
             };
+            /** @description 可补拉的 TikTok 私聊起始游标，首次请求时原样传入 before.cursor。 */
+            history_cursor?: string;
             is_muted: boolean;
             is_pinned: boolean;
             /** Format: date-time */
@@ -2817,9 +3030,11 @@ export interface components {
              * @description 该消息的 RFC3339 发送时间，Unix 秒值必须大于 0；不能使用事件 occurred_at 或当前时间代替。
              */
             sent_at: string;
+        } & {
+            cursor?: never;
         };
         /** @description 标准历史消息，沿用现有正文、附件和可选归因字段；仅具有原生消息 ID 且 id、sent_at、direction 完整的内容消息可用于继续补拉，合成通话记录不可用。 */
-        ConversationHistoryMessage: {
+        ConversationHistoryMessage: ({
             /** @enum {string} */
             direction?: "inbound" | "outbound";
             id?: string;
@@ -2830,10 +3045,13 @@ export interface components {
             type?: string;
         } & {
             [key: string]: unknown;
-        };
+        }) & (unknown & unknown & components["schemas"]["MessageWithOptionalQuotedMessage"]);
         ConversationHistoryRequest: {
-            before: components["schemas"]["ConversationHistoryBefore"];
-            /** @description WhatsApp 标准私聊 LID；必须属于 before 指向的会话，不接受手机号或其他会话类型。 */
+            before: components["schemas"]["ConversationHistoryBefore"] | {
+                /** @description 同一账号和会话的历史游标，按字符串原样回传。 */
+                cursor: string;
+            };
+            /** @description TikTok 会话列表返回的私聊 ID，或 WhatsApp 标准私聊 LID。 */
             conversation_id: string;
             /**
              * @description 请求数量，不保证实际返回相同数量；仅省略时默认 50，显式 null、0、非整数或超过 50 均返回 invalid_request。
@@ -2842,14 +3060,18 @@ export interface components {
             limit?: number;
         };
         ConversationHistorySource: {
+            /** @description TikTok 当前页是否还有更早消息。 */
+            has_more?: boolean;
+            /** @description 仅在 TikTok 的 has_more=true 时提供，原样传给下一次请求的 before.cursor。 */
+            next_cursor?: string;
             /**
              * @description 本次批次来自按需补拉；不标识具体请求或补拉完成状态。
              * @enum {string}
              */
             source: "on_demand";
         };
-        /** @description 同一会话的一批历史可通过多个 conversation.history 事件提供；按 provider、account_id、data.conversation.id 和消息 id 合并全部事件，不以事件个数或单个事件内的消息数量判断完整历史已恢复。每条消息保持完整，不截短字段；按需事件均保留 data.history.source=on_demand，不产生 account.history.synced。 */
-        ConversationHistoryWebhookEvent: {
+        /** @description 按渠道、账号、会话和原生消息 ID 合并历史分片，回调可能重复或乱序。WhatsApp 自动同步批次完成时发送一次 account.history.synced；按需补拉沿用 source=on_demand，不产生该完成事件。 */
+        ConversationHistoryWebhookEvent: ({
             account_id: string;
             data: {
                 conversation: {
@@ -2875,7 +3097,7 @@ export interface components {
             type: "conversation.history";
         } & {
             [key: string]: unknown;
-        };
+        }) & unknown;
         ConversationIdRequest: {
             conversation_id: string;
         };
@@ -2951,6 +3173,11 @@ export interface components {
             mute_until?: string;
         };
         ConversationReadRequest: components["schemas"]["ConversationIdRequest"] & {
+            /**
+             * @description 允许 read 和 played，去除首尾空白后校验，省略或为空时按 read 处理。played 仅适用于 WhatsApp，须同时提供非空 up_to_message_id 和 up_to_message_sender_id；其他值或渠道使用 played 时返回 invalid_request。
+             * @default read
+             */
+            receipt_type?: string;
             /** @description 按账号所属渠道校验，字段类型始终为字符串。 Telegram 必填：当前账号在该会话收到的单个消息 ID，例如 message.received 的 data.message.id，且 data.message.direction=inbound。 去除首尾空白后必须只含 ASCII 十进制数字，数值范围为 1–2147483647； 截止该消息（含自身及此前消息）标记已读。不能使用逗号列表、正负号、小数、指数、内部空白或非 ASCII 数字，不能省略或使用 0 表示整个会话。 WhatsApp 可选：一个消息 ID，或属于同一发送者的多个消息 ID（英文逗号分隔）； 与 up_to_message_sender_id 成对提供非空值。省略两者时标记整个会话已读；两者去除首尾空白后均为空时同样标记整个会话。 */
             up_to_message_id?: string;
             /** @description WhatsApp 消息级已读的渠道侧发送者标识，与非空 up_to_message_id 成对提供；群聊应传 Webhook 事件中的 data.sender.id。多个消息 ID 必须属于同一发送者。Telegram 不支持此参数，提供非空值时返回 invalid_request。 */
@@ -3283,6 +3510,23 @@ export interface components {
         GroupInviteLinkChange: {
             /** @enum {string} */
             kind: "invite_link_changed";
+        };
+        GroupInviteMessagePayload: {
+            group_invite: {
+                /** @description 被邀请加入的群 JID。 */
+                group_id: string;
+                /**
+                 * @description 请求的卡片尺寸。最终样式由接收端决定。
+                 * @default small
+                 * @enum {string}
+                 */
+                preview_size?: "small" | "large";
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "group_invite";
         };
         GroupJoinApprovalModeRequest: {
             enabled: boolean;
@@ -3872,7 +4116,37 @@ export interface components {
             title?: string;
             total?: components["schemas"]["MessageCommerceMoney"];
         };
-        MessagePayload: (unknown & unknown) & (components["schemas"]["TextMessagePayload"] | components["schemas"]["MediaMessagePayload"] | components["schemas"]["ContactMessagePayload"] | components["schemas"]["LinkPreviewMessagePayload"] | components["schemas"]["PollMessagePayload"] | components["schemas"]["StickerMessagePayload"]);
+        MessagePayload: (unknown & unknown & unknown) & (components["schemas"]["TextMessagePayload"] | components["schemas"]["MediaMessagePayload"] | components["schemas"]["ContactMessagePayload"] | components["schemas"]["LinkPreviewMessagePayload"] | components["schemas"]["PollMessagePayload"] | components["schemas"]["StickerMessagePayload"] | components["schemas"]["GroupInviteMessagePayload"]);
+        MessagePayment: {
+            currency?: string;
+            /** @enum {string} */
+            kind: "review_and_pay" | "payment_info";
+            order?: {
+                status: string;
+            };
+            pix_static_code: {
+                key: string;
+                key_type?: string;
+                merchant_name?: string;
+            };
+            reference_id?: string;
+            /** @description 原始整数金额和缩放因子；零值有效，字段不完整时省略整个金额对象。 */
+            total_amount?: {
+                /** Format: int64 */
+                offset: number;
+                /** Format: int64 */
+                value: number;
+            };
+        };
+        MessagePaymentReceivedWebhookEvent: components["schemas"]["MessageReferralWebhookEvent"] & {
+            data?: {
+                message: components["schemas"]["PaymentCardMessage"];
+            };
+            /** @constant */
+            provider?: "whatsapp";
+            /** @constant */
+            type?: "message.received";
+        };
         MessagePinChange: {
             /** @enum {string} */
             change_type: "message_pin";
@@ -3983,6 +4257,7 @@ export interface components {
             id: string;
             mentions?: components["schemas"]["Mention"][];
             poll: components["schemas"]["MessagePoll"];
+            quoted_message?: components["schemas"]["QuotedMessage"];
             referral?: components["schemas"]["MessageReferral"];
             reply_to_message_id?: string;
             /** @description 历史静态消息中已确认的原作者；实时作者在 data.sender。 */
@@ -3991,7 +4266,7 @@ export interface components {
             sent_at?: string;
             /** @enum {string} */
             type: "poll";
-        };
+        } & components["schemas"]["MessageWithOptionalQuotedMessage"];
         MessagePollOption: {
             /** @description 在本投票内稳定的不透明选项 ID；使用回调值，不按标题自行计算。 */
             id: string;
@@ -4242,14 +4517,19 @@ export interface components {
         } & {
             [key: string]: unknown;
         }));
+        MessageWithOptionalQuotedMessage: {
+            quoted_message?: components["schemas"]["QuotedMessage"];
+        } & {
+            [key: string]: unknown;
+        };
         /** @description 广告归因以可选字段补充原消息，不改变消息正文、附件及已有类型。 */
-        MessageWithOptionalReferral: {
+        MessageWithOptionalReferral: ({
             /** @description 可选消息 ID；未提供时不能用顶层事件 ID、来源标识或点击标识替代。 */
             id?: string;
             referral?: components["schemas"]["MessageReferral"];
         } & {
             [key: string]: unknown;
-        };
+        }) & components["schemas"]["MessageWithOptionalQuotedMessage"];
         OkData: {
             /** @constant */
             ok: true;
@@ -4257,6 +4537,16 @@ export interface components {
         PasskeyResponseRequest: {
             /** @description 浏览器生成的 WebAuthn 凭证响应序列化后的完整 JSON 字符串。 */
             webauthn_response: string;
+        };
+        PaymentCardMessage: {
+            id: string;
+            payment: components["schemas"]["MessagePayment"];
+            reply_token?: never;
+            text: string;
+            /** @constant */
+            type: "payment";
+        } & {
+            [key: string]: unknown;
         };
         /** @description 创建投票；不能附带 text、媒体、名片、链接预览或其他消息载荷。渠道限制见发送接口说明。 */
         PollMessagePayload: {
@@ -4346,10 +4636,10 @@ export interface components {
             next_cursor?: never;
         }));
         PostCommentReplyRequest: {
-            /** @description 省略时发布一级评论；提供时表示回复目标帖子下的一级评论，不预先确认其所属帖子或层级。显式空串、纯空白、null 或非字符串均不合法。 */
+            /** @description 省略时发布一级评论；提供时表示回复目标帖子下的一级评论，API 不预先确认其所属帖子或层级。Facebook 使用返回的完整评论 id，不使用 legacy ID。显式空串、纯空白、null 或非字符串均不合法。 */
             comment_id?: components["schemas"]["PostResourceID"];
             post_id: components["schemas"]["PostResourceID"];
-            /** @description 非空白正文，保留原文，不自动删除首尾空格。 */
+            /** @description 非空白正文，保留原文，不自动删除首尾空格。Facebook 最多 16000 个 Unicode 字符；不支持附件评论。 */
             text: string;
         };
         PostCommentReplyResult: {
@@ -4396,6 +4686,11 @@ export interface components {
             expires_at: string;
             provider: components["schemas"]["ProviderName"];
             /**
+             * Format: uri
+             * @description 创建时为本次会话指定的授权成功回跳地址，未指定时省略。
+             */
+            redirect_url?: string;
+            /**
              * @example pending_auth
              * @example passkey_required
              * @example authorized
@@ -4410,7 +4705,7 @@ export interface components {
          */
         ProviderInputName: "telegram" | "whatsapp" | "line" | "twitter" | "facebook" | "zalo" | "tiktok" | "whatsapp-protocol" | "x" | "x_client" | "twitter_client";
         /**
-         * @description 响应输出的 canonical provider 名称。`whatsapp-protocol` 仅支持 session，本期支持 text 和 image，以及联系人详情；不支持 reply、mentions、联系人列表及写动作、会话或群组能力。
+         * @description 响应输出的 canonical provider 名称。`whatsapp-protocol` 仅支持 session，本期支持 text 和 image，以及联系人详情；不支持 reply、mentions、联系人列表及写动作、会话或群组能力。 Facebook 仅支持 session 授权；导入会话后需确认 runtime_status=running 才可发送消息。 支持个人 E2EE 单聊文本和媒体、公共主页文本私信，以及当前同步范围的可发送会话列表。 暂不支持群、引用回复、mentions、caption、会话详情及写动作、联系人列表及写动作。 代码侧是否可用以部署注册的 adapter 为准。
          * @enum {string}
          */
         ProviderName: "telegram" | "whatsapp" | "line" | "twitter" | "facebook" | "zalo" | "tiktok" | "whatsapp-protocol";
@@ -4426,7 +4721,7 @@ export interface components {
             /** @description 账号展示名称；WhatsApp 按 BusinessName 优先、PushName 回退的规则生成。 */
             display_name?: string;
             first_name?: string;
-            /** @description 渠道侧账号标识。WhatsApp 返回 LID 格式；该字段在账号资料同步完成前可能缺失。 */
+            /** @description 渠道侧账号标识。WhatsApp 返回 LID 格式。Facebook 个人账号返回个人 UID，公共主页返回主页 ID。该字段在账号资料同步完成前可能缺失。 */
             id?: string;
             last_name?: string;
             /** @description 账号手机号，已归一化（去除空格、连字符、加号）。 */
@@ -4469,6 +4764,67 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /** @description 收到当前回复时附带的一层引用快照；id 必须等于外层 reply_to_message_id，此跨字段相等约束由接收方校验。快照不是原消息的完整或最新记录，也不代表可操作的发送目标。未知字段省略，不支持嵌套引用或回复句柄。 */
+        QuotedMessage: {
+            attachments?: components["schemas"]["QuotedMessageAttachment"][];
+            conversation?: components["schemas"]["QuotedMessageConversation"];
+            id: string;
+            /**
+             * @description 有可靠来源时提供；status 表示动态，message 表示普通消息。缺失表示未知，不能默认 message。
+             * @enum {string}
+             */
+            kind?: "message" | "status";
+            sender?: components["schemas"]["QuotedMessageSender"];
+            text?: string;
+        };
+        /** @description 沿用标准附件字段；资源 URL 可缺失。thumbnail_url 保留为可选公共字段，本次引用媒体取回不单独生成缩略图；缺失地址不证明媒体已过期。 */
+        QuotedMessageAttachment: {
+            description?: string;
+            duration_ms?: number;
+            id?: string;
+            metadata?: components["schemas"]["QuotedMessageDimensions"];
+            mimetype?: string;
+            size?: number;
+            thumbnail_url?: components["schemas"]["MessageLinkPreviewHTTPURL"];
+            title?: string;
+            /** @enum {string} */
+            type: "image" | "video" | "audio" | "document";
+            url?: components["schemas"]["MessageLinkPreviewHTTPURL"];
+        };
+        QuotedMessageConversation: {
+            id: string;
+            type: components["schemas"]["ConversationType"];
+        };
+        QuotedMessageDimensions: {
+            height?: number;
+            width?: number;
+        };
+        QuotedMessageSender: {
+            id: string;
+            name?: string;
+            /** @enum {string} */
+            type?: "user" | "bot";
+        };
+        QuotedMessageWebhookEvent: components["schemas"]["MessageReferralWebhookEvent"] & ({
+            data?: {
+                message?: components["schemas"]["MessageWithOptionalQuotedMessage"];
+                messages?: components["schemas"]["MessageWithOptionalQuotedMessage"][];
+            };
+            /** @enum {unknown} */
+            provider?: "whatsapp";
+        } & ({
+            data?: {
+                message: unknown;
+            };
+            /** @enum {unknown} */
+            type?: "message.received" | "message.updated";
+        } | {
+            data?: {
+                messages: unknown;
+            };
+            /** @constant */
+            type?: "conversation.history";
+        }));
         /** @description 接收名片保留完整 vCard 原文和原始顺序；与发送用结构化 ContactCard 分开，不解析重写电话等字段。 */
         ReceivedContactCard: {
             /** @description 来源提供的显示名；未知或空白省略，不代表通讯录清空。 */
@@ -4568,13 +4924,14 @@ export interface components {
             status: string;
         };
         /** @description provider 会话导入参数。`whatsapp-protocol` 的协议凭证使用同名嵌套对象； 其他 provider 的既有自由字段通过 additionalProperties 保持兼容。 */
-        SessionImportRequest: {
+        SessionImportRequest: ({
             /** Format: uri */
             session_url?: string;
+            tiktok?: components["schemas"]["TikTokSessionImportParams"];
             "whatsapp-protocol"?: components["schemas"]["WhatsAppProtocolSessionImportParams"];
         } & {
             [key: string]: unknown;
-        };
+        }) & unknown;
         /** @enum {string} */
         StandardEventType: "*" | "contact.updated" | "post.comment.created" | "message.received" | "message.updated" | "message.deleted" | "message.read" | "message.reaction" | "message.delivered" | "call.incoming" | "call.answered" | "call.ended" | "conversation.updated" | "conversation.deleted" | "conversation.cleared" | "conversation.history" | "group.updated" | "group.join_request" | "account.status.updated" | "account.profile.updated" | "account.started" | "account.history.synced" | "account.auth.required" | "account.auth.succeeded" | "account.auth.failed";
         /** @description 授权动作的结果，字段随渠道和当前授权步骤变化。 WhatsApp 配对码位于 `verify_code`；Telegram 可通过 `auth_payload.type=code` 提示等待用户提交验证码。`account_id`、`auth_fields` 和 `expires_at` 不是此动作的统一返回字段，不能按授权状态查询的响应结构读取本接口。 */
@@ -4628,6 +4985,54 @@ export interface components {
              */
             type: "text";
         };
+        TikTokSessionCookie: {
+            /** @description 非空 Cookie 域，保留导出值。 */
+            domain: string;
+            /** @description 导出的 Unix 秒时间戳或会话 Cookie 标记；不在导入阶段判断是否过期。 */
+            expires?: number;
+            http_only?: boolean;
+            name: string;
+            path: string;
+            same_site?: string;
+            secure?: boolean;
+            value: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /** @description 仅用于 auth_mode=session 的 TikTok 账号；整个导入 JSON 不超过 65536 字节。 格式通过不表示凭证有效或授权成功。需要扫码或验证码时会返回相应等待状态，session 模式暂不提供其交互接续。 */
+        TikTokSessionImportParams: {
+            /** @description Cookie 数组；同名同域不可重复，其他导出属性予以保留。有效性由登录结果判断。 */
+            cookies: components["schemas"]["TikTokSessionCookie"][];
+            /** @description 可选兼容字段，不用于身份校验或绑定；实际身份以授权结果为准。 */
+            user_id?: string;
+        };
+        TikTokSharedPostMessage: {
+            shared_post: {
+                /**
+                 * Format: uri
+                 * @description 可选的作品封面图片地址。
+                 */
+                cover_url?: string;
+                /** @description 被分享的作品 ID，按字符串保存。外层消息 id 标识这条私信。 */
+                post_id: string;
+                /**
+                 * Format: uri
+                 * @description 可选的 TikTok 作品网页链接，供用户点击打开。缺少封面或链接时仍可用 post_id 保留卡片。
+                 */
+                video_url?: string;
+            };
+            /** @constant */
+            type: "shared_post";
+        };
+        TikTokSharedPostReceivedWebhookEvent: components["schemas"]["MessageReferralWebhookEvent"] & {
+            data?: {
+                message: components["schemas"]["TikTokSharedPostMessage"];
+            };
+            /** @constant */
+            provider?: "tiktok";
+            /** @constant */
+            type?: "message.received";
+        };
         WebhookEndpoint: {
             /** @description 账号独立端点的公开账号 ID；工作空间端点省略此字段，不返回 null。 */
             account_id?: string;
@@ -4652,7 +5057,7 @@ export interface components {
             signing_secret?: string;
             /** @enum {string} */
             status: "active" | "inactive";
-            /** @description 为空、省略或包含 `*` 表示接收当前工作区有权接收的全部事件，包括 contact.updated；is_beta=true 的内测工作区还包含 call.incoming、call.answered、call.ended，无需额外逐项订阅。非内测工作区可以使用通配订阅，但不会收到通话事件；明确订阅通话事件仍返回 403 beta_feature_not_enabled（41002）。非通配的具体事件列表仅接收列出的事件。每次投递、重试及死信重放均重新核验内测资格，查询异常不放行。呼入暂未开放；message.* 通话记录不受内测门禁影响。 */
+            /** @description 为空、省略或包含 `*` 时匹配常规事件。订阅 message.read 同时接收 WhatsApp 播放回执，其 data.event.receipt_type 为 played。普通工作区必须显式列出 call.answered、call.ended 才能收到相应 WhatsApp 外呼事件，单独使用 `*`、空数组或省略列表不会收到。内测工作区的通配、空数组或省略列表也匹配通话事件。普通工作区显式订阅预留的 call.incoming 时返回 403 beta_feature_not_enabled（41002）。每次投递、重试及死信重放均重新核验资格及订阅。呼入暂未开放；message.* 通话记录独立。 */
             subscribed_events?: components["schemas"]["StandardEventType"][];
             /**
              * Format: uri
@@ -4701,6 +5106,38 @@ export interface components {
         };
         /** @description 已确认的 WhatsApp 设备编号；0 是有效值，未知时整个字段省略，不返回 null 或空串。 */
         WhatsAppDeviceID: number;
+        WhatsAppGroupMentionAllWebhookEvent: {
+            account_id: string;
+            data: {
+                conversation: {
+                    id: string;
+                    /** @constant */
+                    type: "group";
+                } & {
+                    [key: string]: unknown;
+                };
+                message: {
+                    /** @description 消息 ID。编辑事件使用原消息 ID。 */
+                    id?: string;
+                    /** @description 可选。true 表示全员提及。完整文本编辑可显式返回 false 清除旧状态，缺省时保留已保存的状态。 */
+                    mention_all?: boolean;
+                } & {
+                    [key: string]: unknown;
+                };
+            } & {
+                [key: string]: unknown;
+            };
+            /** @description Webhook 事件 ID，用于幂等处理。 */
+            id: string;
+            /** Format: date-time */
+            occurred_at: string;
+            /** @constant */
+            provider: "whatsapp";
+            /** @enum {string} */
+            type: "message.received" | "message.updated";
+        } & {
+            [key: string]: unknown;
+        };
         WhatsAppMessageDeviceSender: {
             /** @description 该实时消息的发送设备编号，未知时省略。 */
             device_id?: components["schemas"]["WhatsAppDeviceID"];
@@ -4861,6 +5298,17 @@ export interface components {
         };
     };
     responses: {
+        /** @description 创建账号与当前状态冲突；短暂创建竞争超过有限等待上限仍繁忙时返回对应竞争错误。 */
+        AccountCreateConflict: {
+            headers: {
+                /** @description 仅 account_allocation_busy（20011）或创建请求的 wallet_account_creation_in_progress（20030）返回，表示建议等待的秒数。 */
+                "Retry-After"?: number;
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ErrorEnvelope"];
+            };
+        };
         /** @description 创建 active 端点或将 inactive 端点改为 active 时，账号已有其他 active Webhook 端点；查询并更新已有 active 端点，或先停用它再启用其他端点。 */
         AccountWebhookAlreadyExists: {
             headers: {
@@ -4899,7 +5347,7 @@ export interface components {
                 "application/json": components["schemas"]["ErrorEnvelope"];
             };
         };
-        /** @description 目标工作区未开通内测，无法调用通话接口或显式订阅 call.incoming、call.answered、call.ended。 */
+        /** @description 普通工作区显式订阅预留的 call.incoming 事件时返回此错误。 */
         BetaFeatureNotEnabled: {
             headers: {
                 [name: string]: unknown;
@@ -5179,7 +5627,7 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
-            409: components["responses"]["Conflict"];
+            409: components["responses"]["AccountCreateConflict"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];
         };
@@ -5320,7 +5768,18 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": {
+                    /**
+                     * Format: uri
+                     * @description 可选的 HTTPS 绝对地址。普通扫码及 Passkey 授权最终成功后，托管页在当前标签页打开此地址。省略时显示成功提示。
+                     * @example https://app.example.com/accounts/acc_example
+                     */
+                    redirect_url?: string;
+                };
+            };
+        };
         responses: {
             201: components["responses"]["ProviderAuthSessionCreated"];
             400: components["responses"]["BadRequest"];
@@ -5494,7 +5953,7 @@ export interface operations {
             };
             cookie?: never;
         };
-        /** @description 渠道会话授权参数。Telegram、Twitter 等既有 provider 可继续使用 `session_url` 或其已支持的自由字段；`whatsapp-protocol` 的协议凭证必须放入同名嵌套对象。 账号定位、webhook 与代理由平台注入，不应在此提交。 */
+        /** @description 渠道会话授权参数。Telegram、Twitter、Facebook 等 provider 可使用 `session_url` 或其已支持的自由字段；`whatsapp-protocol` 的协议凭证必须放入同名嵌套对象。 TikTok 的 `auth_mode=session` 账号使用 `tiktok.cookies`；`tiktok.user_id` 为可选兼容字段，不参与身份绑定。 导入后发起登录，`pending` 表示仍在等待；查询授权或刷新运行状态，直到 `authorized` 且 `running` 后使用业务接口。 已授权账号沿用通用授权规则；不保证重复导入覆盖已有登录或实现 Cookie 热替换。 Facebook 会话文件须包含 Cookie 数组。每个公共主页须使用独立账号，并在会话中保留该主页的 i_user。 导入成功不代表连接已经可用， 需确认 `runtime_status=running` 后再发送消息。 账号定位、webhook 与代理由平台注入，不应在此提交。 */
         requestBody?: {
             content: {
                 "application/json": components["schemas"]["SessionImportRequest"];
@@ -5693,7 +6152,7 @@ export interface operations {
     getContact: {
         parameters: {
             query: {
-                /** @description 渠道侧联系人标识，按不透明字符串传递。`whatsapp` 和 `whatsapp-protocol` 统一使用 LID（`xxx@lid`）；`whatsapp-protocol` 联系人资料字段缺失时仍可能返回成功， 调用方应以实际返回字段为准。 */
+                /** @description 渠道侧联系人标识，按字符串传递。X（`twitter`）使用不带 `@` 的用户名，例如 `alice_example`。 TikTok 使用单个数字用户 ID，例如对方入站私信的 `data.sender.id`。 `whatsapp` 和 `whatsapp-protocol` 统一使用 LID（`xxx@lid`）；`whatsapp-protocol` 联系人资料字段缺失时仍可能返回成功， 调用方应以实际返回字段为准。 */
                 contact_id: string;
             };
             header?: never;
@@ -5711,6 +6170,18 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "request_id": "req_example",
+                     *       "data": {
+                     *         "id": "alice_example",
+                     *         "conversation_id": "1234567890123456789",
+                     *         "display_name": "Alice Example",
+                     *         "avatar_url": "https://media.example.com/avatar.jpg",
+                     *         "provider_user_id": "1234567890123456789"
+                     *       }
+                     *     }
+                     */
                     "application/json": components["schemas"]["ResponseMeta"] & {
                         data: components["schemas"]["Contact"];
                     };
@@ -5871,6 +6342,71 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             409: components["responses"]["Conflict"];
             500: components["responses"]["InternalError"];
+            501: components["responses"]["UnsupportedByProvider"];
+            502: components["responses"]["BadGateway"];
+        };
+    };
+    deleteConversation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description device-api 签发的账号 public_id，例如 `acc_xxx`。 */
+                account_id: components["parameters"]["AccountId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "conversation_id": "120363000000001@g.us",
+                 *       "provider_data": {
+                 *         "last_message_id": "3EB0A1B2C3D4",
+                 *         "last_message_sent_at": "2026-09-28T03:00:00Z",
+                 *         "last_message_direction": "inbound",
+                 *         "last_message_sender_id": "987654@lid"
+                 *       }
+                 *     }
+                 */
+                "application/json": {
+                    /** @description 要删除的会话标识，去掉首尾空白后必须非空。原样传入已有会话的完整 JID，例如消息事件中的 `data.conversation.id`。 WhatsApp 私聊默认使用对方的 LID（如 `12345@lid`），也接受已有的手机号 JID（`@s.whatsapp.net`）。群聊使用群 JID（`@g.us`）。 */
+                    conversation_id: string;
+                    /** @description WhatsApp 必填。所有字段来自当前账号在该会话的同一条真实末条消息。 */
+                    provider_data: {
+                        /**
+                         * @description 当前账号收到该消息时传 `inbound`，发出时传 `outbound`。实时消息取 `data.message.direction`，历史消息取对应的 `data.messages[].direction`。
+                         * @enum {string}
+                         */
+                        last_message_direction: "inbound" | "outbound";
+                        /** @description 末条消息的原始 ID。实时消息取 `data.message.id`，历史消息取对应的 `data.messages[].id`。 */
+                        last_message_id: string;
+                        /** @description 群聊入站消息必填，传该条消息实际发送者的完整用户标识，默认使用不带设备后缀的 LID（如 `987654@lid`）。 实时消息取 `data.sender.id`，历史消息取该条 `data.messages[].sender.id`。原样传入；若事件返回手机号 JID，也使用该原值。 私聊省略，群聊出站可省略。 */
+                        last_message_sender_id?: string;
+                        /**
+                         * Format: date-time
+                         * @description 末条消息的发送时间，使用带时区的 RFC3339 字符串，可含毫秒。实时消息取 `data.message.sent_at`，历史消息取对应的 `data.messages[].sent_at`。折算为 Unix 秒后须大于零且不晚于当前时间。
+                         */
+                        last_message_sent_at: string;
+                    };
+                };
+            };
+        };
+        responses: {
+            200: components["responses"]["OkResult"];
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            /** @description 内部处理失败，code 为 delete_conversation_failed，numeric_code 为 37017。 */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
             501: components["responses"]["UnsupportedByProvider"];
             502: components["responses"]["BadGateway"];
         };
@@ -6475,6 +7011,25 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
+            /** @description 当前 WhatsApp 账号无权获取该群的邀请链接。取得权限后再重试。 */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "request_id": "req_example_invite_link_forbidden",
+                     *       "error": {
+                     *         "code": "group_invite_link_forbidden",
+                     *         "numeric_code": "34013",
+                     *         "message": "This account does not have permission to get the group's invite link."
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             500: components["responses"]["InternalError"];
@@ -6784,11 +7339,6 @@ export interface operations {
         };
         requestBody: {
             content: {
-                /**
-                 * @example {
-                 *       "post_id": "7500000000000000101"
-                 *     }
-                 */
                 "application/json": components["schemas"]["PostInfoRequest"];
             };
         };
@@ -6806,7 +7356,7 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
-            /** @description 当前账号无法访问目标帖子（post_inaccessible，39005）；不代表帖子不存在，也不指明具体拒绝原因。 */
+            /** @description TikTok 当前账号无法访问目标帖子（post_inaccessible，39005）；不代表帖子不存在，也不指明具体拒绝原因。 */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -6815,7 +7365,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEnvelope"];
                 };
             };
-            /** @description 账号不在当前工作空间（account_not_found，20020）；可靠确认帖子不存在时返回 post_not_found（39000）。 */
+            /** @description 账号不在当前工作空间（account_not_found，20020）；TikTok 可靠确认帖子不存在时返回 post_not_found（39000）。 */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -6825,6 +7375,68 @@ export interface operations {
                 };
             };
             409: components["responses"]["Conflict"];
+            501: components["responses"]["UnsupportedByProvider"];
+            502: components["responses"]["BadGateway"];
+        };
+    };
+    updateAccountProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description device-api 签发的账号 public_id，例如 `acc_xxx`。 */
+                account_id: components["parameters"]["AccountId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccountProfileUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description 所有已提交字段均已发送或得到渠道确认。 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResponseMeta"] & {
+                        data: components["schemas"]["AccountProfileUpdateResult"];
+                    };
+                };
+            };
+            /** @description 同时提交两个字段，至少一项未获得成功结果。逐项检查状态，结果未知时先核对渠道资料。 */
+            207: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "display_name": "rejected",
+                     *         "avatar_url": "confirmed"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ResponseMeta"] & {
+                        data: components["schemas"]["AccountProfileFieldResults"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            /** @description 账号缺少可用绑定、未在线或当前设备会话不支持该操作。 */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
             501: components["responses"]["UnsupportedByProvider"];
             502: components["responses"]["BadGateway"];
         };
@@ -7072,7 +7684,7 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
-            /** @description 目标工作区未开通内测时返回 beta_feature_not_enabled（41002）；当前 API Key 无权切换到目标工作区时仍返回原鉴权错误。 */
+            /** @description 当前 API Key 无权切换到目标工作区。 */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -7082,9 +7694,9 @@ export interface operations {
                      * @example {
                      *       "request_id": "req_example",
                      *       "error": {
-                     *         "code": "beta_feature_not_enabled",
-                     *         "numeric_code": "41002",
-                     *         "message": "Beta feature not enabled"
+                     *         "code": "workspace_override_forbidden",
+                     *         "numeric_code": "11002",
+                     *         "message": "Workspace override is not allowed"
                      *       }
                      *     }
                      */
@@ -7190,7 +7802,7 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
-            /** @description 目标工作区未开通内测时返回 beta_feature_not_enabled（41002）；当前 API Key 无权访问目标工作区时仍返回原鉴权错误。 */
+            /** @description 当前 API Key 无权切换到目标工作区。 */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -7200,9 +7812,9 @@ export interface operations {
                      * @example {
                      *       "request_id": "req_example",
                      *       "error": {
-                     *         "code": "beta_feature_not_enabled",
-                     *         "numeric_code": "41002",
-                     *         "message": "Beta feature not enabled"
+                     *         "code": "workspace_override_forbidden",
+                     *         "numeric_code": "11002",
+                     *         "message": "Workspace override is not allowed"
                      *       }
                      *     }
                      */
@@ -7276,7 +7888,7 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
-            /** @description 目标工作区未开通内测时返回 beta_feature_not_enabled（41002）；当前 API Key 无权访问目标工作区时仍返回原鉴权错误。 */
+            /** @description 当前 API Key 无权切换到目标工作区。 */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -7286,9 +7898,9 @@ export interface operations {
                      * @example {
                      *       "request_id": "req_example",
                      *       "error": {
-                     *         "code": "beta_feature_not_enabled",
-                     *         "numeric_code": "41002",
-                     *         "message": "Beta feature not enabled"
+                     *         "code": "workspace_override_forbidden",
+                     *         "numeric_code": "11002",
+                     *         "message": "Workspace override is not allowed"
                      *       }
                      *     }
                      */
@@ -7423,6 +8035,25 @@ export interface operations {
             200: components["responses"]["OkResult"];
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
+            /** @description WhatsApp 拒绝在该群置顶消息，请检查群权限。 */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "request_id": "req_pin_forbidden_example",
+                     *       "error": {
+                     *         "code": "group_message_pin_forbidden",
+                     *         "numeric_code": "36009",
+                     *         "message": "Permission denied to pin this group message. Check the group's pin permissions."
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
             409: components["responses"]["Conflict"];
             500: components["responses"]["InternalError"];
             501: components["responses"]["UnsupportedByProvider"];
@@ -8465,6 +9096,28 @@ export interface operations {
             };
         };
     };
+    receiveMessagePaymentReceivedWebhook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MessagePaymentReceivedWebhookEvent"];
+            };
+        };
+        responses: {
+            /** @description 业务方已接收事件。 */
+            "2XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     receiveMessagePinUpdatedWebhook: {
         parameters: {
             query?: never;
@@ -8634,6 +9287,146 @@ export interface operations {
         responses: {
             /** @description 已接收。 */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    receiveQuotedMessageWebhook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "id": "evt_example_8",
+                 *       "type": "message.received",
+                 *       "provider": "whatsapp",
+                 *       "account_id": "acc_example",
+                 *       "occurred_at": "2026-11-04T03:00:00Z",
+                 *       "data": {
+                 *         "conversation": {
+                 *           "id": "200@lid",
+                 *           "type": "user"
+                 *         },
+                 *         "sender": {
+                 *           "id": "200@lid",
+                 *           "type": "user"
+                 *         },
+                 *         "message": {
+                 *           "id": "REPLY_EXAMPLE",
+                 *           "direction": "inbound",
+                 *           "text": "Hy",
+                 *           "reply_to_message_id": "STATUS_EXAMPLE",
+                 *           "quoted_message": {
+                 *             "id": "STATUS_EXAMPLE",
+                 *             "kind": "status",
+                 *             "conversation": {
+                 *               "id": "status@broadcast",
+                 *               "type": "channel"
+                 *             },
+                 *             "sender": {
+                 *               "id": "300@lid",
+                 *               "type": "user"
+                 *             },
+                 *             "text": "Example offer",
+                 *             "attachments": [
+                 *               {
+                 *                 "type": "image",
+                 *                 "mimetype": "image/jpeg",
+                 *                 "url": "https://media.example.com/original.jpg"
+                 *               }
+                 *             ]
+                 *           }
+                 *         }
+                 *       }
+                 *     }
+                 */
+                "application/json": components["schemas"]["QuotedMessageWebhookEvent"];
+            };
+        };
+        responses: {
+            /** @description 接收成功；不代表业务系统已完成消息存储或展示。 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    receiveTikTokSharedPostWebhook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "id": "evt_example_81",
+                 *       "type": "message.received",
+                 *       "provider": "tiktok",
+                 *       "account_id": "acc_example",
+                 *       "occurred_at": "2026-11-01T09:00:00Z",
+                 *       "data": {
+                 *         "conversation": {
+                 *           "id": "0:1:1001:1002",
+                 *           "type": "user"
+                 *         },
+                 *         "sender": {
+                 *           "id": "1002",
+                 *           "type": "user"
+                 *         },
+                 *         "message": {
+                 *           "id": "7000000000000000081",
+                 *           "type": "shared_post",
+                 *           "direction": "inbound",
+                 *           "shared_post": {
+                 *             "post_id": "7000000000000000012",
+                 *             "cover_url": "https://media.example.com/cover.webp",
+                 *             "video_url": "https://www.tiktok.com/@example_creator/video/7000000000000000012"
+                 *           }
+                 *         }
+                 *       }
+                 *     }
+                 */
+                "application/json": components["schemas"]["TikTokSharedPostReceivedWebhookEvent"];
+            };
+        };
+        responses: {
+            /** @description 业务方已接收并保存事件。 */
+            "2XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    receiveWhatsAppGroupMentionAllWebhook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WhatsAppGroupMentionAllWebhookEvent"];
+            };
+        };
+        responses: {
+            /** @description 业务方已接收并接受处理该事件，重复投递也应幂等接受。 */
+            "2XX": {
                 headers: {
                     [name: string]: unknown;
                 };

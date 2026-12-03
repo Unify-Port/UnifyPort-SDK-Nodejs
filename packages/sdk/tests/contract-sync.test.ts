@@ -28,6 +28,33 @@ function client(fetch: UnifyPortFetch): UnifyPortDeviceClient {
 // 通过真实生成方法核对网络请求，防止只增加 metadata 却遗漏方法、参数或策略。
 const added = [
   {
+    id: "deleteConversation",
+    method: "POST",
+    path: "/v1/accounts/acc_example/conversations/delete",
+    run: (c: UnifyPortDeviceClient) =>
+      c.deleteConversation({
+        params: { path: { account_id: "acc_example" } },
+        body: {
+          conversation_id: "1000001@lid",
+          provider_data: {
+            last_message_id: "msg_example",
+            last_message_sent_at: "2026-01-01T00:00:00Z",
+            last_message_direction: "outbound"
+          }
+        }
+      })
+  },
+  {
+    id: "updateAccountProfile",
+    method: "PATCH",
+    path: "/v1/accounts/acc_example/profile",
+    run: (c: UnifyPortDeviceClient) =>
+      c.updateAccountProfile({
+        params: { path: { account_id: "acc_example" } },
+        body: { display_name: "Example" }
+      })
+  },
+  {
     id: "createCall",
     method: "POST",
     path: "/v1/calls",
@@ -161,6 +188,27 @@ const added = [
 ] as const;
 
 describe("current public contract", () => {
+  it("preserves partial profile results and optional hosted authorization bodies", async () => {
+    // 207 仍是成功响应，业务方需要逐项判断；旧授权调用必须继续发送空请求体。
+    const params = { path: { account_id: "acc_example" } };
+    const body = { redirect_url: "https://example.com/complete" };
+    const requests: Request[] = [];
+    const sdk = client(async (request) => {
+      requests.push(request);
+      return json({ data: { display_name: "rejected", avatar_url: "confirmed" } }, 207);
+    });
+    const result = await sdk.updateAccountProfile({
+      params,
+      body: { display_name: "Example", avatar_url: "https://example.com/a.png" }
+    });
+    expect(result.status).toBe(207);
+    expect(result.data.data).toEqual({ display_name: "rejected", avatar_url: "confirmed" });
+    await sdk.createAccountAuthSession({ params });
+    await sdk.createAccountAuthSession({ params, body });
+    expect(requests[1]?.body).toBeNull();
+    expect(await requests[2]?.json()).toEqual(body);
+  });
+
   it.each(added)(
     "sends $id through the authenticated transport",
     async ({ run, method, path, id }) => {
@@ -193,7 +241,7 @@ describe("current public contract", () => {
     expect(deviceOperations.hangupCall.mutability).toBe("destructive");
   });
 
-  it.each(added.filter((operation) => operation.method === "POST"))(
+  it.each(added.filter((operation) => operation.method === "POST" || operation.method === "PATCH"))(
     "does not retry an uncertain $id result",
     async ({ run }) => {
       let attempts = 0;

@@ -249,6 +249,23 @@ export class UnifyPortDeviceClient {
     );
   }
 
+  /** 删除会话 */
+  public async deleteConversation(
+    request: FetchOptions<operations["deleteConversation"]>,
+    execution: RequestExecutionOptions = {},
+  ): Promise<ApiResult<OperationData<operations["deleteConversation"]>>> {
+    const operation = deviceOperations["deleteConversation"];
+    return await this.#runtime.execute<OperationData<operations["deleteConversation"]>>(operation, async () =>
+      await this.#client.POST("/v1/accounts/{account_id}/conversations/delete", {
+        ...request,
+        baseUrl: this.#runtime.baseUrl,
+        fetch: this.#runtime.createFetch(operation, execution),
+        redirect: "error",
+          parseAs: "text",
+      }),
+    );
+  }
+
   /** 删除会话标签 */
   public async deleteConversationLabel(
     request: FetchOptions<operations["deleteConversationLabel"]>,
@@ -1226,6 +1243,23 @@ export class UnifyPortDeviceClient {
     const operation = deviceOperations["updateAccount"];
     return await this.#runtime.execute<OperationData<operations["updateAccount"]>>(operation, async () =>
       await this.#client.PATCH("/v1/accounts/{account_id}", {
+        ...request,
+        baseUrl: this.#runtime.baseUrl,
+        fetch: this.#runtime.createFetch(operation, execution),
+        redirect: "error",
+          parseAs: "text",
+      }),
+    );
+  }
+
+  /** 修改渠道账号本人资料 */
+  public async updateAccountProfile(
+    request: FetchOptions<operations["updateAccountProfile"]>,
+    execution: RequestExecutionOptions = {},
+  ): Promise<ApiResult<OperationData<operations["updateAccountProfile"]>>> {
+    const operation = deviceOperations["updateAccountProfile"];
+    return await this.#runtime.execute<OperationData<operations["updateAccountProfile"]>>(operation, async () =>
+      await this.#client.PATCH("/v1/accounts/{account_id}/profile", {
         ...request,
         baseUrl: this.#runtime.baseUrl,
         fetch: this.#runtime.createFetch(operation, execution),

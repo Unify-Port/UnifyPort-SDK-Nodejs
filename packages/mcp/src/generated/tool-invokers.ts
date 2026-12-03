@@ -107,6 +107,13 @@ export async function invokeGeneratedTool(
         { signal },
       );
     }
+    case "device_delete_conversation": {
+      const client = clients.device;
+      return await client.deleteConversation(
+        input as Parameters<UnifyPortDeviceClient["deleteConversation"]>[0],
+        { signal },
+      );
+    }
     case "device_delete_conversation_label": {
       const client = clients.device;
       return await client.deleteConversationLabel(
@@ -510,6 +517,13 @@ export async function invokeGeneratedTool(
       const client = clients.device;
       return await client.updateAccount(
         input as Parameters<UnifyPortDeviceClient["updateAccount"]>[0],
+        { signal },
+      );
+    }
+    case "device_update_account_profile": {
+      const client = clients.device;
+      return await client.updateAccountProfile(
+        input as Parameters<UnifyPortDeviceClient["updateAccountProfile"]>[0],
         { signal },
       );
     }
